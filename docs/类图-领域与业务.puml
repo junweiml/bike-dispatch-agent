@@ -1,0 +1,107 @@
+@startuml 类图-领域与业务
+!pragma layout smetana
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #F7FAFD
+  BorderColor #3C6E9F
+  ArrowColor #4A4A4A
+}
+hide empty members
+
+class "调度服务" as DispatchService {
+  + 触发窗口(日期 : 日期, 窗口 : 文本) : 调度方案
+  + 执行方案(方案号 : 整数)
+  + 对比指标(方案号 : 整数) : 指标列表
+}
+
+class "站点" as Station {
+  - 站点编号 : 文本
+  - 站点名称 : 文本
+  - 容量 : 整数
+  - 纬度 : 浮点
+  - 经度 : 浮点
+  - 站点类型 : 站点类型
+  + 是否满站(库存 : 整数) : 布尔
+  + 是否缺车(库存 : 整数) : 布尔
+}
+
+class "站点小时状态" as StationStatus {
+  - 统计时刻 : 日期时间
+  - 出发量 : 整数
+  - 到达量 : 整数
+  - 估计库存 : 整数
+  + 净流入() : 整数
+  + 是否满站() : 布尔
+  + 是否缺车() : 布尔
+}
+
+class "骑行订单" as RideOrder {
+  - 订单号 : 文本
+  - 车辆号 : 文本
+  - 开始时间 : 日期时间
+  - 结束时间 : 日期时间
+  - 时长分钟 : 整数
+  - 距离公里 : 浮点
+}
+
+class "故障报修" as FaultReport {
+  - 报修号 : 整数
+  - 车辆号 : 文本
+  - 故障类型 : 文本
+  - 状态 : 故障状态
+  + 是否未处理() : 布尔
+}
+
+class "调度方案" as DispatchPlan {
+  - 方案号 : 整数
+  - 方案日期 : 日期
+  - 窗口编码 : 文本
+  - 初始装载量 : 整数
+  - 搬运总量 : 整数
+  - 目标值 : 浮点
+  - 状态 : 方案状态
+  + 标记执行中()
+  + 标记完成()
+}
+
+class "调度任务" as DispatchTask {
+  - 序号 : 整数
+  - 动作 : 动作类型
+  - 数量 : 整数
+  - 执行后载量 : 整数
+  - 状态 : 任务状态
+  + 标记完成(时间 : 日期时间)
+}
+
+class "仓库" as Depot {
+  - 仓库编号 : 文本
+  - 仓库名称 : 文本
+  - 库存 : 整数
+  + 出库(数量 : 整数) : 布尔
+}
+
+class "调度车辆" as Vehicle {
+  - 车辆编号 : 文本
+  - 车牌号 : 文本
+  - 载重 : 整数
+  - 当前载量 : 整数
+  + 能否取车(数量 : 整数) : 布尔
+  + 能否放车(数量 : 整数) : 布尔
+  + 取车(数量 : 整数)
+  + 放车(数量 : 整数)
+}
+
+DispatchService ..> DispatchPlan : 创建
+DispatchService ..> Station : 查询状态
+
+Station "1" -- "0..*" StationStatus : 逐小时
+Station "1" -- "0..*" RideOrder : 起终点
+Station "1" -- "0..*" FaultReport
+Station "1" -- "0..*" DispatchTask
+DispatchPlan "1" *-- "1..*" DispatchTask : 顺序展开
+Vehicle "1" -- "0..*" DispatchPlan : 执行
+Depot "1" o-- "0..*" Vehicle : 停放
+
+@enduml

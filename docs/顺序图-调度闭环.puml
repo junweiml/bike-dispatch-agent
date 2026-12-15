@@ -1,0 +1,85 @@
+@startuml 顺序图-调度闭环
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam sequence {
+  ArrowColor #4A4A4A
+  LifeLineBorderColor #9AA5B1
+  ParticipantBackgroundColor #F7FAFD
+  ParticipantBorderColor #3C6E9F
+  DividerBackgroundColor #E8EEF6
+  DividerFontColor #1F4E79
+  ParticipantPadding 14
+}
+autonumber
+
+participant "定时器 / 调度员" as Trigger
+participant "调度服务" as Service
+participant "调度智能体" as Agent
+participant "感知器" as Percep
+participant "需求预测器" as Predictor
+participant "遗传规划器" as GA
+participant "贪心规划器" as Greedy
+participant "站点仓储" as StationRepo
+participant "方案仓储" as PlanRepo
+participant "执行器" as Exec
+participant "调度仿真器" as Sim
+participant "运行记录仓储" as RunRepo
+
+Trigger -> Service : 触发窗口(日期, “AM”)
+Service -> Agent : 运行窗口(日期, “AM”)
+activate Agent
+
+== 感知 ==
+Agent -> Percep : 取快照(07:00)
+activate Percep
+Percep -> StationRepo : 查询小时状态(07:00)
+StationRepo --> Percep : 站点状态列表
+Percep -> Predictor : 预测(站点, 08:00 至 10:00)
+Predictor --> Percep : 净流入映射
+Percep --> Agent : 感知快照
+deactivate Percep
+Agent -> RunRepo : 追加 感知段记录
+
+== 决策 ==
+Agent -> GA : 求解(快照, 车辆)
+activate GA
+loop 迭代 200 代
+  GA -> GA : 选择、交叉、变异
+  GA -> GA : 解码并计算适应度
+end
+GA --> Agent : 路径方案
+deactivate GA
+
+alt 无可行解或超时
+  Agent -> Greedy : 求解(快照, 车辆)
+  Greedy --> Agent : 降级方案
+end
+
+Agent -> PlanRepo : 保存(方案, 任务)
+PlanRepo --> Agent : 方案号
+Agent -> RunRepo : 追加 决策段记录
+
+== 执行 ==
+Agent -> Exec : 执行(方案)
+activate Exec
+loop 每个停靠点
+  Exec -> StationRepo : 更新库存(站点, 库存)
+  Exec -> PlanRepo : 标记任务完成(序号)
+end
+Exec --> Agent : 执行完成
+deactivate Exec
+
+== 评估 ==
+Agent -> Sim : 仿真(方案)
+activate Sim
+Sim --> Agent : 方案指标
+deactivate Sim
+Agent -> Sim : 基线()
+Sim --> Agent : 基线指标
+Agent -> RunRepo : 追加 评估段记录
+
+Agent --> Service : 方案及指标
+deactivate Agent
+Service --> Trigger : 本轮调度完成
+
+@enduml

@@ -1,0 +1,67 @@
+@startuml 用例图
+!pragma layout smetana
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor #F4F8FD
+  BorderColor #3C6E9F
+  FontSize 12
+}
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #333333
+}
+skinparam rectangle {
+  BorderColor #3C6E9F
+  BackgroundColor #FCFDFF
+}
+left to right direction
+
+actor "调度员" as dispatcher
+actor "数据分析师" as analyst
+actor "系统管理员" as admin
+actor "调度智能体\n:GA求解器" as agent
+
+rectangle "共享单车智能调度系统" {
+  usecase "导入骑行流水" as UC01
+  usecase "构建虚拟站点\n与容量估计" as UC02
+  usecase "查看站点库存状态" as UC03
+  usecase "预测时段净流入" as UC04
+  usecase "求解车辆路径" as UC05
+  usecase "生成调度方案" as UC06
+  usecase "下达调度单" as UC07
+  usecase "更新站点库存" as UC08
+  usecase "仿真回算调度效果" as UC09
+  usecase "查看性能对比报表" as UC10
+  usecase "维护车辆与仓库" as UC11
+  usecase "处理故障报修" as UC12
+  usecase "管理用户与权限" as UC13
+}
+
+dispatcher --> UC03
+dispatcher --> UC06
+dispatcher --> UC07
+dispatcher --> UC12
+
+analyst --> UC01
+analyst --> UC02
+analyst --> UC09
+analyst --> UC10
+
+admin --> UC11
+admin --> UC13
+
+agent --> UC04
+agent --> UC05
+agent --> UC09
+
+UC06 ..> UC04 : <<include>>
+UC06 ..> UC05 : <<include>>
+UC07 ..> UC08 : <<include>>
+
+note bottom of UC06
+  触发条件：到达调度窗口
+  或库存偏离阈值
+end note
+
+@enduml

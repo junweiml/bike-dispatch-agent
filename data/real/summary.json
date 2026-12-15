@@ -1,0 +1,26 @@
+{
+  "raw_rows": 102361,
+  "clean_rows": 102242,
+  "drop_ratio": 0.0012,
+  "days": 31,
+  "stations": 20,
+  "internal_trips": 7573,
+  "internal_share": 0.0741,
+  "block_activity_share": 0.1101,
+  "block_bbox": [
+    121.475,
+    31.275,
+    121.515,
+    31.305
+  ],
+  "capacity_range": [
+    10,
+    27
+  ],
+  "capacity_sum": 273,
+  "type_count": {
+    "COM": 9,
+    "RES": 9,
+    "MIX": 2
+  }
+}

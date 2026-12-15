@@ -1,0 +1,139 @@
+@startuml 类图-智能体
+!pragma layout smetana
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FDF7F7
+  BorderColor #A8503C
+  ArrowColor #4A4A4A
+}
+hide empty members
+
+class "调度智能体" as DispatchAgent {
+  - 感知器 : 感知器
+  - 预测模型 : 需求预测器
+  - 求解策略 : 规划器
+  - 执行组件 : 执行器
+  - 仿真组件 : 调度仿真器
+  - 运行日志 : 运行记录仓储
+  + 运行窗口(日期 : 日期, 窗口 : 文本) : 调度方案
+  - 感知(时刻 : 日期时间) : 感知快照
+  - 决策(快照 : 感知快照) : 路径方案
+  - 执行(方案 : 路径方案) : 调度方案
+  - 评估(方案 : 调度方案) : 指标集合
+}
+
+class "感知器" as Perception {
+  + 取快照(时刻 : 日期时间) : 感知快照
+}
+
+class "感知快照" as PerceptionSnapshot {
+  - 库存映射 : 映射
+  - 净流入映射 : 映射
+  - 可用车辆数 : 整数
+  + 失衡站点数() : 整数
+}
+
+abstract class "规划器" as Planner {
+  # 种群规模 : 整数
+  # 迭代代数 : 整数
+  + 求解(快照 : 感知快照, 车辆 : 调度车辆) : 路径方案
+  # 初始化种群() : 个体列表
+  # 评价(个体) : 浮点
+}
+
+class "遗传规划器" as GeneticPlanner {
+  - 交叉率 : 浮点
+  - 变异率 : 浮点
+  - 精英数 : 整数
+  - 解码(染色体 : 整数数组) : 路径方案
+  - 交叉(甲 : 个体, 乙 : 个体) : 个体
+  - 变异(个体)
+}
+
+class "贪心规划器" as GreedyPlanner {
+  + 求解(快照 : 感知快照, 车辆 : 调度车辆) : 路径方案
+}
+
+interface "需求预测器" as DemandPredictor {
+  + 预测(站点编号 : 文本, 时刻 : 日期时间) : 浮点
+}
+
+class "均值基线预测器" as BaselinePredictor {
+  + 预测(站点编号 : 文本, 时刻 : 日期时间) : 浮点
+}
+
+class "梯度提升预测器" as GbdtPredictor {
+  - 模型路径 : 文本
+  + 预测(站点编号 : 文本, 时刻 : 日期时间) : 浮点
+}
+
+class "路径方案" as PathSolution {
+  - 停靠点列表 : 停靠点列表
+  - 初始装载量 : 整数
+  - 目标值 : 浮点
+  + 是否可行() : 布尔
+  + 搬运总量() : 整数
+}
+
+class "停靠点" as Stop {
+  - 站点编号 : 文本
+  - 动作 : 动作类型
+  - 数量 : 整数
+  - 执行后载量 : 整数
+}
+
+class "执行器" as Executor {
+  + 执行(方案 : 调度方案)
+}
+
+class "调度仿真器" as DispatchSimulator {
+  + 仿真(方案 : 调度方案) : 指标集合
+  + 基线() : 指标集合
+}
+
+class "指标集合" as MetricBundle {
+  - 缺车时长 : 整数
+  - 满站时长 : 整数
+  - 服务骑行量 : 整数
+  + 相对提升(基线 : 指标集合) : 浮点
+}
+
+class "智能体运行记录" as AgentRun {
+  - 阶段 : 阶段类型
+  - 输入快照 : 文本
+  - 决策结果 : 文本
+  - 评分 : 浮点
+  - 耗时毫秒 : 整数
+}
+
+interface "运行记录仓储" as AgentRunRepository {
+  + 追加(记录 : 智能体运行记录)
+}
+
+Planner <|-- GeneticPlanner
+Planner <|-- GreedyPlanner
+DemandPredictor <|.. BaselinePredictor
+DemandPredictor <|.. GbdtPredictor
+
+DispatchAgent o-- Perception
+DispatchAgent o-- DemandPredictor
+DispatchAgent o-- Planner
+DispatchAgent o-- Executor
+DispatchAgent o-- DispatchSimulator
+DispatchAgent --> AgentRunRepository
+Perception ..> PerceptionSnapshot
+PerceptionSnapshot --> DemandPredictor
+Planner ..> PathSolution
+PathSolution *-- "1..*" Stop
+DispatchSimulator ..> MetricBundle
+Executor ..> PathSolution
+
+note right of Planner
+  抽象策略：正式求解用
+  遗传规划器，无可行解
+  时降级到贪心规划器
+end note
+
+@enduml

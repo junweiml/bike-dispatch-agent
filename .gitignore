@@ -1,0 +1,27 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.idea/
+.vscode/
+.venv/
+venv/
+.env
+
+*.db
+*.sqlite3
+*.log
+
+# 运行时输出：保留可复现的评估结果，忽略数据库、报告/PPT 工作稿与临时截图
+output/*.db
+output/*.db-*
+output/报告/
+output/ppt/
+output/ui_home.png
+output/window_diagnosis.png
+
+# 原始大数据与本地工具不入库，README 已给出数据来源
+data/raw/
+tools/
+
+.DS_Store
+Thumbs.db
