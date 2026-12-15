@@ -1,9 +1,14 @@
+.git/
+.gitignore
 __pycache__/
 *.pyc
 .pytest_cache/
 .idea/
 .vscode/
-output/*.db
-output/*.png
-output/*.csv
+.venv/
+venv/
+output/
+data/raw/
+docs/
+团队贡献量百分比表.xlsx
 tools/
