@@ -39,10 +39,18 @@ uvicorn app.api.main:app --reload --port 8000
 Docker 一键部署：
 
 ```
-docker compose up --build
+docker compose up --build -d
+docker compose ps
 ```
 
-首次启动自动建库，写入 20 个真实站点与 2016-08-17 17:00 的库存快照。
+首次启动自动建库，写入 20 个真实站点与 2016-08-17 17:00 的库存快照。健康检查：`http://127.0.0.1:8000/api/health`。
+
+国内网络构建较慢时，可先把 PyPI 指到镜像再构建：
+
+```powershell
+$env:PIP_INDEX_URL = "https://pypi.tuna.tsinghua.edu.cn/simple"
+docker compose up --build -d
+```
 
 ## 接口
 

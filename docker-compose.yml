@@ -1,6 +1,11 @@
+name: bike-dispatch
+
 services:
   bike-api:
-    build: .
+    build:
+      context: .
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
     container_name: bike-dispatch
     ports:
       - "8000:8000"
