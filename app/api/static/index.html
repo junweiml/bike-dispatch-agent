@@ -180,6 +180,15 @@
   }
   .kv b { font-weight: 600; }
   .panel h2.mt { margin-top: 24px; }
+  .chart-wrap { width: 100%; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
+  .chart-wrap svg { width: 100%; height: auto; display: block; min-width: 520px; }
+  .insight { display: flex; flex-wrap: wrap; gap: 8px 10px; margin-top: 14px; }
+  .insight span {
+    display: inline-flex; align-items: baseline; gap: 6px; padding: 7px 12px;
+    background: #f8fafd; border: 1px solid var(--line-soft); border-radius: 8px;
+    font-size: 12px; color: var(--muted);
+  }
+  .insight b { font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; }
 
   @media (max-width: 1180px) {
     .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -223,7 +232,7 @@
   </div>
   <div class="tabs">
     <button class="tab active" id="tabConsole">调度控制台</button>
-    <button class="tab" id="tabData">数据总览</button>
+    <button class="tab" id="tabData">数据分析</button>
   </div>
 </header>
 
@@ -327,6 +336,23 @@
     <div class="card"><div class="label">系统用户 app_user</div><div class="value" id="dUsers">-</div></div>
     <div class="card"><div class="label">故障报修 fault_report</div><div class="value" id="dFaults">-</div></div>
   </section>
+
+  <section class="panel">
+    <h2>24 小时骑行需求分布 <span class="sub" id="hourSub">全部订单 · 按开始时间统计</span></h2>
+    <div class="chart-wrap" id="hourBox"><span class="muted">加载中…</span></div>
+  </section>
+
+  <div class="data-grid">
+    <section class="panel">
+      <h2>站点热度 Top 10 <span class="sub">浅色 = 起点 · 深色 = 终点</span></h2>
+      <div class="chart-wrap" id="topBox"><span class="muted">加载中…</span></div>
+    </section>
+    <section class="panel">
+      <h2>骑行时长分布 <span class="sub">按订单时长分档</span></h2>
+      <div class="chart-wrap" id="durBox"><span class="muted">加载中…</span></div>
+      <div class="insight" id="insightBox"></div>
+    </section>
+  </div>
 
   <div class="data-grid">
     <section class="panel">
@@ -716,6 +742,121 @@ async function loadRuns() {
   renderRuns();
 }
 
+function niceMax(value) {
+  const maxV = Math.max(value, 1);
+  const mag = Math.pow(10, Math.floor(Math.log10(maxV)));
+  for (const step of [1, 1.2, 1.4, 1.6, 1.8, 2, 2.5, 3, 4, 5, 6, 8, 10]) {
+    if (step * mag >= maxV) return step * mag;
+  }
+  return 10 * mag;
+}
+
+function renderHourly(a) {
+  const box = document.getElementById("hourBox");
+  const data = a.hourly || [];
+  const total = data.reduce((sum, d) => sum + d.orders, 0);
+  if (!total) { box.innerHTML = '<span class="muted">暂无订单数据。</span>'; return; }
+  document.getElementById("hourSub").textContent =
+    `全部 ${fmt(total)} 条订单 · 峰值 ${a.peak.hour}:00（${fmt(a.peak.orders)} 单）`;
+  const W = 760, H = 230, L = 48, R = 14, T = 26, B = 30;
+  const plotW = W - L - R, plotH = H - T - B, base = T + plotH;
+  const maxV = niceMax(Math.max(...data.map(d => d.orders)));
+  const slot = plotW / data.length, barW = Math.max(6, slot * 0.56);
+  const ticks = [0, maxV / 2, maxV].map(v => {
+    const y = base - (v / maxV) * plotH;
+    return `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="${v === 0 ? "#d9e1ec" : "#eef1f6"}" stroke-width="1"/>
+      <text x="${L - 8}" y="${y + 3.5}" font-size="10" fill="#98a2b3" text-anchor="end">${fmt(v)}</text>`;
+  }).join("");
+  let bars = "";
+  data.forEach((d, i) => {
+    const x = L + i * slot + (slot - barW) / 2;
+    const h = (d.orders / maxV) * plotH;
+    const isPeak = d.hour === a.peak.hour;
+    bars += `<g>
+      <title>${d.hour}:00 – ${d.hour + 1}:00 · ${fmt(d.orders)} 单</title>
+      <rect x="${x.toFixed(1)}" y="${(base - h).toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(h, 0.5).toFixed(1)}" rx="3" fill="${isPeak ? "#2f6fed" : "#b9cdf0"}"/>
+    </g>`;
+  });
+  const peakX = L + a.peak.hour * slot + slot / 2;
+  const peakH = (a.peak.orders / maxV) * plotH;
+  const labels = [0, 3, 6, 9, 12, 15, 18, 21].map(h =>
+    `<text x="${(L + h * slot + slot / 2).toFixed(1)}" y="${base + 18}" font-size="10" fill="#98a2b3" text-anchor="middle">${h}</text>`).join("");
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="24 小时骑行需求分布">
+    ${ticks}${bars}
+    <text x="${peakX.toFixed(1)}" y="${Math.max(12, base - peakH - 7).toFixed(1)}" font-size="10.5" font-weight="600" fill="#2f6fed" text-anchor="middle">峰值 ${fmt(a.peak.orders)} 单</text>
+    ${labels}
+    <text x="${W - R}" y="${H - 4}" font-size="10" fill="#98a2b3" text-anchor="end">小时（0–23 时）</text>
+  </svg>`;
+}
+
+function renderTopStations(a) {
+  const box = document.getElementById("topBox");
+  const items = a.top_stations || [];
+  if (!items.length) { box.innerHTML = '<span class="muted">暂无订单数据。</span>'; return; }
+  const W = 560, rowH = 30, T = 6, labelW = 98, valW = 54;
+  const H = T * 2 + items.length * rowH;
+  const maxTotal = Math.max(...items.map(d => d.total), 1);
+  const barMax = W - labelW - valW;
+  const rows = items.map((d, i) => {
+    const cy = T + i * rowH + rowH / 2;
+    const wTotal = Math.max(3, (d.total / maxTotal) * barMax);
+    const wStarts = d.total ? wTotal * (d.starts / d.total) : 0;
+    return `<g>
+      <title>${esc(d.station_name)}（${esc(d.station_id)}）：起点 ${fmt(d.starts)} 单 · 终点 ${fmt(d.ends)} 单 · 合计 ${fmt(d.total)} 单</title>
+      <text x="4" y="${cy + 4}" font-size="12.5" font-weight="600" fill="#1b2430">${esc(shortName(d.station_name, 4))}</text>
+      <text x="42" y="${cy + 4}" font-size="11" fill="#667085">${esc(d.station_id)}</text>
+      <rect x="${labelW}" y="${cy - 7}" width="${wStarts.toFixed(1)}" height="14" rx="3" fill="#a9c4f0"/>
+      <rect x="${(labelW + wStarts).toFixed(1)}" y="${cy - 7}" width="${Math.max(0, wTotal - wStarts).toFixed(1)}" height="14" rx="3" fill="#0f3e6e"/>
+      <text x="${W - 4}" y="${cy + 4}" font-size="12" font-weight="600" text-anchor="end" fill="#1b2430">${fmt(d.total)}</text>
+    </g>`;
+  }).join("");
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="站点热度 Top 10">${rows}</svg>`;
+}
+
+function renderDuration(a) {
+  const box = document.getElementById("durBox");
+  const labels = a.duration.labels || [], counts = a.duration.counts || [];
+  const total = counts.reduce((s, v) => s + v, 0);
+  if (!total) { box.innerHTML = '<span class="muted">暂无订单数据。</span>'; return; }
+  const W = 480, H = 210, L = 46, R = 12, T = 24, B = 36;
+  const plotW = W - L - R, plotH = H - T - B, base = T + plotH;
+  const maxV = niceMax(Math.max(...counts));
+  const slot = plotW / counts.length, barW = slot * 0.46;
+  const ticks = [0, maxV / 2, maxV].map(v => {
+    const y = base - (v / maxV) * plotH;
+    return `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="${v === 0 ? "#d9e1ec" : "#eef1f6"}" stroke-width="1"/>
+      <text x="${L - 8}" y="${y + 3.5}" font-size="10" fill="#98a2b3" text-anchor="end">${fmt(v)}</text>`;
+  }).join("");
+  const bars = counts.map((v, i) => {
+    const x = L + i * slot + (slot - barW) / 2;
+    const h = (v / maxV) * plotH;
+    return `<g>
+      <title>${esc(labels[i])}：${fmt(v)} 单（${pct(total ? v / total : 0)}）</title>
+      <rect x="${x.toFixed(1)}" y="${(base - h).toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(h, 0.5).toFixed(1)}" rx="3" fill="#2f6fed"/>
+      <text x="${(x + barW / 2).toFixed(1)}" y="${(base - h - 6).toFixed(1)}" font-size="10" font-weight="600" fill="#1b2430" text-anchor="middle">${fmt(v)}</text>
+      <text x="${(x + barW / 2).toFixed(1)}" y="${base + 17}" font-size="10" fill="#667085" text-anchor="middle">${esc(labels[i].replace(" 分钟", ""))}</text>
+    </g>`;
+  }).join("");
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="骑行时长分布">${ticks}${bars}</svg>`;
+}
+
+function renderInsight(a) {
+  const s = a.summary;
+  const inside = Math.max(0, s.orders - s.outside_orders);
+  document.getElementById("insightBox").innerHTML = `
+    <span>平均骑行时长 <b>${s.avg_minutes}</b> 分钟</span>
+    <span>平均骑行距离 <b>${s.avg_distance}</b> km</span>
+    <span>峰值时段 <b>${a.peak.hour}:00</b> · ${fmt(a.peak.orders)} 单</span>
+    <span title="102,242 条真实订单中，起点与终点都落在 20 个虚拟站点内的订单；其余仅参与总量与时段统计">区内起终点订单 <b>${pct(s.orders ? inside / s.orders : 0)}</b>（${fmt(inside)} 单）</span>`;
+}
+
+function renderAnalysis(a) {
+  renderHourly(a);
+  renderTopStations(a);
+  renderDuration(a);
+  renderInsight(a);
+}
+
 async function loadDataSummary() {
   const res = await fetch("/api/data/summary");
   if (!res.ok) return;
@@ -749,6 +890,7 @@ async function loadDataSummary() {
   document.getElementById("userBody").innerHTML = (d.users || []).map(u => `<tr>
     <td>${u.user_id}</td><td>${esc(u.username)}</td><td>${esc(u.display_name || "-")}</td><td>${esc(roleName[u.role] || u.role)}</td>
   </tr>`).join("") || '<tr><td colspan="4" class="muted">暂无用户</td></tr>';
+  if (d.analysis) renderAnalysis(d.analysis);
 }
 
 function clearPlanView() {

@@ -204,7 +204,7 @@ def list_runs() -> dict:
 
 @app.get("/api/data/summary")
 def data_summary() -> dict:
-    """数据总览：各表行数、车辆与仓库、最近订单、故障与用户（只读）。"""
+    """数据分析页：各表行数、车辆与仓库、最近订单、故障与用户，以及订单聚合分析（只读）。"""
     db: Database = STATE["db"]
     tables = (
         "app_user", "ride_order", "fault_report", "station", "station_status_hourly",
@@ -234,6 +234,7 @@ def data_summary() -> dict:
         users = [dict(row) for row in conn.execute(
             "SELECT user_id, username, display_name, role FROM app_user ORDER BY user_id"
         ).fetchall()]
+        analysis = _analysis_payload(conn)
     return {
         "counts": counts,
         "vehicles": vehicles,
@@ -241,4 +242,78 @@ def data_summary() -> dict:
         "orders": orders,
         "faults": faults,
         "users": users,
+        "analysis": analysis,
+    }
+
+
+def _analysis_payload(conn) -> dict:
+    """基于 ride_order 聚合的只读分析：24 小时需求、站点热度、时长分布与关键指标。"""
+    hourly_rows = conn.execute(
+        "SELECT CAST(substr(start_time, 12, 2) AS INTEGER) AS hour, COUNT(*) AS orders "
+        "FROM ride_order WHERE start_time IS NOT NULL AND length(start_time) >= 13 "
+        "GROUP BY hour ORDER BY hour"
+    ).fetchall()
+    start_rows = conn.execute(
+        "SELECT start_station_id AS sid, COUNT(*) AS n FROM ride_order "
+        "WHERE start_station_id IS NOT NULL GROUP BY start_station_id"
+    ).fetchall()
+    end_rows = conn.execute(
+        "SELECT end_station_id AS sid, COUNT(*) AS n FROM ride_order "
+        "WHERE end_station_id IS NOT NULL GROUP BY end_station_id"
+    ).fetchall()
+    names = {
+        row["station_id"]: row["station_name"]
+        for row in conn.execute("SELECT station_id, station_name FROM station").fetchall()
+    }
+    agg = conn.execute(
+        "SELECT COUNT(*) AS total, "
+        "AVG(duration_min) AS avg_minutes, AVG(distance_km) AS avg_distance, "
+        "SUM(CASE WHEN duration_min <= 5 THEN 1 ELSE 0 END) AS b0, "
+        "SUM(CASE WHEN duration_min > 5 AND duration_min <= 10 THEN 1 ELSE 0 END) AS b1, "
+        "SUM(CASE WHEN duration_min > 10 AND duration_min <= 20 THEN 1 ELSE 0 END) AS b2, "
+        "SUM(CASE WHEN duration_min > 20 AND duration_min <= 30 THEN 1 ELSE 0 END) AS b3, "
+        "SUM(CASE WHEN duration_min > 30 THEN 1 ELSE 0 END) AS b4, "
+        "SUM(CASE WHEN start_station_id IS NULL OR end_station_id IS NULL THEN 1 ELSE 0 END) AS outside "
+        "FROM ride_order"
+    ).fetchone()
+
+    hourly_map = {row["hour"]: row["orders"] for row in hourly_rows}
+    hourly = [{"hour": h, "orders": hourly_map.get(h, 0)} for h in range(24)]
+    peak = max(hourly, key=lambda d: d["orders"])
+
+    stats: dict[str, dict[str, int]] = {}
+    for row in start_rows:
+        stats.setdefault(row["sid"], {"starts": 0, "ends": 0})["starts"] = row["n"]
+    for row in end_rows:
+        stats.setdefault(row["sid"], {"starts": 0, "ends": 0})["ends"] = row["n"]
+    top = sorted(
+        (
+            {
+                "station_id": sid,
+                "station_name": names.get(sid, sid),
+                "starts": value["starts"],
+                "ends": value["ends"],
+                "total": value["starts"] + value["ends"],
+            }
+            for sid, value in stats.items()
+        ),
+        key=lambda d: (-d["total"], d["station_id"]),
+    )[:10]
+
+    total = agg["total"] or 0
+    return {
+        "hourly": hourly,
+        "peak": peak,
+        "top_stations": top,
+        "duration": {
+            "labels": ["≤5 分钟", "6–10 分钟", "11–20 分钟", "21–30 分钟", ">30 分钟"],
+            "counts": [agg["b0"] or 0, agg["b1"] or 0, agg["b2"] or 0, agg["b3"] or 0, agg["b4"] or 0],
+        },
+        "summary": {
+            "orders": total,
+            "avg_minutes": round(agg["avg_minutes"] or 0, 1),
+            "avg_distance": round(agg["avg_distance"] or 0, 2),
+            "outside_orders": agg["outside"] or 0,
+            "outside_ratio": round((agg["outside"] or 0) / total, 4) if total else 0,
+        },
     }

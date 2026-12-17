@@ -28,7 +28,7 @@ def test_index_and_health(client):
 
     page = client.get("/")
     assert page.status_code == 200
-    assert "站点态势" in page.text and "数据总览" in page.text
+    assert "站点态势" in page.text and "数据分析" in page.text
 
 
 def test_initial_snapshot_and_station_fields(client):
@@ -119,3 +119,7 @@ def test_data_summary(client):
     assert data["depots"][0]["stock"] == 40
     assert len(data["users"]) == 3
     assert len(data["faults"]) == 3
+    analysis = data["analysis"]
+    assert len(analysis["hourly"]) == 24
+    assert len(analysis["duration"]["counts"]) == 5
+    assert analysis["summary"]["orders"] == counts["ride_order"]
