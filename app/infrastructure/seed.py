@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import csv
+import hashlib
+import os
 from datetime import datetime
 
 from app.config import DATA_DIR, DEPOT_ID, DEPOT_STOCK, VEHICLE_CAPACITY, VEHICLE_ID
@@ -87,6 +89,65 @@ def reset_demo(db: Database, hour: datetime | None = None) -> None:
     seed(db, hour)
 
 
+def _seed_business(db: Database) -> None:
+    """写入演示用户、故障报修与真实骑行订单，让业务表不再为空表。"""
+    with db.connect() as conn:
+        if conn.execute("SELECT COUNT(*) AS total FROM app_user").fetchone()["total"] == 0:
+            users = (
+                ("admin", "系统管理员", "ADMIN"),
+                ("analyst", "数据分析师", "ANALYST"),
+                ("dispatcher", "调度员", "DISPATCHER"),
+            )
+            for username, display_name, role in users:
+                salt = f"{username}-demo-salt"
+                digest = hashlib.sha256(f"{salt}:{username}:123456".encode()).hexdigest()
+                conn.execute(
+                    "INSERT INTO app_user (username, password_hash, display_name, role) "
+                    "VALUES (?, ?, ?, ?)",
+                    (username, f"sha256${salt}${digest}", display_name, role),
+                )
+        if conn.execute("SELECT COUNT(*) AS total FROM fault_report").fetchone()["total"] == 0:
+            faults = (
+                ("B10231", "S07", "车锁无法上锁", "RESOLVED", "2016-08-17 18:20:00"),
+                ("B20488", "S14", "车座损坏", "OPEN", "2016-08-17 18:35:00"),
+                ("B30917", "S19", "站点满桩无法还车", "OPEN", "2016-08-17 18:50:00"),
+            )
+            for bike_id, station_id, fault_type, status, reported_at in faults:
+                conn.execute(
+                    "INSERT INTO fault_report (bike_id, station_id, fault_type, status, reported_at) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (bike_id, station_id, fault_type, status, reported_at),
+                )
+
+    if os.environ.get("BIKE_SEED_ORDERS", "1") == "0":
+        return
+    with db.connect() as conn:
+        if conn.execute("SELECT COUNT(*) AS total FROM ride_order").fetchone()["total"] > 0:
+            return
+    path = DATA_DIR / "real" / "trips_shanghai_2016_08.csv"
+    if not path.exists():
+        return
+    rows = []
+    with path.open(encoding="utf-8-sig") as handle:
+        for row in csv.DictReader(handle):
+            start = row["start_station_id"]
+            end = row["end_station_id"]
+            rows.append((
+                row["orderid"], row["bikeid"], row["started_at"], row["ended_at"],
+                None if start == "EXT" else start,
+                None if end == "EXT" else end,
+                max(1, int(round(float(row["duration_min"])))),
+                round(float(row["distance_km"]), 3),
+            ))
+    with db.connect() as conn:
+        conn.executemany(
+            "INSERT OR IGNORE INTO ride_order "
+            "(order_id, bike_id, start_time, end_time, start_station_id, end_station_id, "
+            " duration_min, distance_km) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            rows,
+        )
+
+
 def seed(db: Database, hour: datetime | None = None) -> None:
     moment = (hour or datetime.now()).strftime(HOUR_FORMAT)
     stations = _load_stations()
@@ -123,3 +184,4 @@ def seed(db: Database, hour: datetime | None = None) -> None:
                     "VALUES (?, ?, 0, 0, ?, 0, ?)",
                     (station_id, moment, inventory, 1 if inventory >= capacity else 0),
                 )
+    _seed_business(db)

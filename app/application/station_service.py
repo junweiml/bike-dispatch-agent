@@ -26,6 +26,10 @@ class StationService:
                 "ratio": round(stock / station.capacity, 3) if station.capacity else 0.0,
                 "is_empty": stock < floor,
                 "is_full": stock > ceiling,
+                "row": station.grid_row,
+                "col": station.grid_col,
+                "lat": station.lat,
+                "lng": station.lng,
             })
         return items
 

@@ -18,8 +18,8 @@ class SqliteStationRepository:
     def all_stations(self) -> list[Station]:
         with self.db.connect() as conn:
             rows = conn.execute(
-                "SELECT station_id, station_name, capacity, lat, lng, station_type "
-                "FROM station WHERE is_active = 1 ORDER BY station_id"
+                "SELECT station_id, station_name, capacity, lat, lng, station_type, "
+                "grid_row, grid_col FROM station WHERE is_active = 1 ORDER BY station_id"
             ).fetchall()
         return [
             Station(
@@ -29,6 +29,8 @@ class SqliteStationRepository:
                 lat=row["lat"],
                 lng=row["lng"],
                 station_type=StationType(row["station_type"]),
+                grid_row=row["grid_row"] or 0,
+                grid_col=row["grid_col"] or 0,
             )
             for row in rows
         ]

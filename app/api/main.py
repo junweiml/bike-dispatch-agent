@@ -35,11 +35,21 @@ STATE: dict = {}
 class RunRequest(BaseModel):
     plan_date: str | None = None
     window: str = "AM"
+    simulate_failure: bool = False
 
 
 class SnapshotRequest(BaseModel):
     plan_date: str
     window: str = "PM"
+
+
+def _parse_date(value: str | None) -> date:
+    if not value:
+        return date.today()
+    try:
+        return date.fromisoformat(value)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="日期格式应为 YYYY-MM-DD") from exc
 
 
 def build_container() -> dict:
@@ -111,10 +121,11 @@ def stations() -> dict:
 @app.post("/api/agent/run")
 def run_agent(request: RunRequest) -> dict:
     service: DispatchService = STATE["dispatch"]
-    plan_date = date.fromisoformat(request.plan_date) if request.plan_date else date.today()
+    plan_date = _parse_date(request.plan_date)
     if request.window not in ("AM", "MID", "PM"):
         raise HTTPException(status_code=400, detail="窗口取值只能是 AM / MID / PM")
-    return service.trigger_window(plan_date, request.window)
+    return service.trigger_window(plan_date, request.window,
+                                  simulate_failure=request.simulate_failure)
 
 
 @app.get("/api/snapshot/range")
@@ -132,7 +143,7 @@ def snapshot_range() -> dict:
 def load_snapshot(request: SnapshotRequest) -> dict:
     if request.window not in WINDOW_HOUR:
         raise HTTPException(status_code=400, detail="窗口取值只能是 AM / MID / PM")
-    plan_date = date.fromisoformat(request.plan_date)
+    plan_date = _parse_date(request.plan_date)
     store: SnapshotStore = STATE["snapshots"]
     inventory = store.inventory_at(plan_date, request.window)
     if not inventory:
@@ -160,7 +171,7 @@ def reset() -> dict:
 @app.get("/api/plans")
 def list_plans(plan_date: str | None = None) -> dict:
     service: DispatchService = STATE["dispatch"]
-    target = date.fromisoformat(plan_date) if plan_date else date.today()
+    target = _parse_date(plan_date)
     return {"plan_date": target.isoformat(), "items": service.compare(target)}
 
 
@@ -188,4 +199,46 @@ def list_runs() -> dict:
             }
             for run in runs
         ],
+    }
+
+
+@app.get("/api/data/summary")
+def data_summary() -> dict:
+    """数据总览：各表行数、车辆与仓库、最近订单、故障与用户（只读）。"""
+    db: Database = STATE["db"]
+    tables = (
+        "app_user", "ride_order", "fault_report", "station", "station_status_hourly",
+        "demand_forecast", "dispatch_plan", "dispatch_task", "agent_run", "simulation_result",
+    )
+    with db.connect() as conn:
+        counts = {
+            name: conn.execute(f"SELECT COUNT(*) AS total FROM {name}").fetchone()["total"]
+            for name in tables
+        }
+        vehicles = [dict(row) for row in conn.execute(
+            "SELECT vehicle_id, plate_no, capacity, current_load, status FROM vehicle"
+        ).fetchall()]
+        depots = [dict(row) for row in conn.execute(
+            "SELECT depot_id, depot_name, stock FROM depot"
+        ).fetchall()]
+        orders = [dict(row) for row in conn.execute(
+            "SELECT order_id, start_time, end_time, start_station_id, end_station_id, "
+            "duration_min, distance_km FROM ride_order "
+            "WHERE start_station_id IS NOT NULL AND end_station_id IS NOT NULL "
+            "ORDER BY start_time DESC LIMIT 10"
+        ).fetchall()]
+        faults = [dict(row) for row in conn.execute(
+            "SELECT report_id, bike_id, station_id, fault_type, status, reported_at "
+            "FROM fault_report ORDER BY report_id DESC LIMIT 10"
+        ).fetchall()]
+        users = [dict(row) for row in conn.execute(
+            "SELECT user_id, username, display_name, role FROM app_user ORDER BY user_id"
+        ).fetchall()]
+    return {
+        "counts": counts,
+        "vehicles": vehicles,
+        "depots": depots,
+        "orders": orders,
+        "faults": faults,
+        "users": users,
     }

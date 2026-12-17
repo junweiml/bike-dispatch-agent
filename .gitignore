@@ -25,3 +25,12 @@ tools/
 
 .DS_Store
 Thumbs.db
+# 优化阶段新增的临时产物
+.coverage
+htmlcov/
+output/_backup/
+output/答辩/video_check/
+output/ui_demo*.db
+output/ui_shot.db
+output/报告/_tmp/
+提交/

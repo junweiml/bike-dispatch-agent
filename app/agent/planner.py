@@ -38,6 +38,7 @@ class Planner(ABC):
         self.generations = generations
         self.random_seed = random_seed
         self.rng = random.Random(random_seed)
+        self.last_history: list[tuple[int, float, float]] = []
 
     @abstractmethod
     def solve(self, snapshot: PerceptionSnapshot, vehicle: Vehicle) -> PathSolution: ...
@@ -117,6 +118,7 @@ class GeneticPlanner(Planner):
             if snapshot.deficit_of(sid) > 0 or snapshot.surplus_of(sid) > 0
         ]
         if not candidates:
+            self.last_history = []
             return PathSolution(stops=[], initial_load=0, objective=0.0,
                                 feasible=True, algorithm="GA")
 
@@ -124,8 +126,9 @@ class GeneticPlanner(Planner):
         population = [self._random_genome(candidates, max_load)
                       for _ in range(self.population_size)]
         scored = [(self._fitness(genome, snapshot, vehicle), genome) for genome in population]
+        history: list[tuple[int, float, float]] = [(0, *self._generation_stats(scored))]
 
-        for _ in range(self.generations):
+        for generation in range(1, self.generations + 1):
             scored.sort(key=lambda item: item[0], reverse=True)
             children = [genome for _, genome in scored[:self.elite_count]]
             while len(children) < self.population_size:
@@ -141,9 +144,27 @@ class GeneticPlanner(Planner):
                 if len(children) < self.population_size:
                     children.append(child_b)
             scored = [(self._fitness(genome, snapshot, vehicle), genome) for genome in children]
+            history.append((generation, *self._generation_stats(scored)))
 
         best = max(scored, key=lambda item: item[0])[1]
-        return self._decode(best, snapshot, vehicle)
+        solution = self._decode(best, snapshot, vehicle)
+        solution.convergence = self._sample_history(history)
+        self.last_history = history
+        return solution
+
+    @staticmethod
+    def _generation_stats(scored: list[tuple[float, tuple[tuple[str, ...], int]]]) -> tuple[float, float]:
+        values = [score for score, _ in scored]
+        return max(values), sum(values) / len(values)
+
+    @staticmethod
+    def _sample_history(history: list[tuple[int, float, float]], step: int = 10) -> list[dict]:
+        """保留每 step 代与最后一行的最优/平均适应度，供运行记录与收敛曲线使用。"""
+        picked = [row for row in history if row[0] % step == 0 or row[0] == history[-1][0]]
+        return [
+            {"gen": int(gen), "best": round(best, 3), "avg": round(avg, 3)}
+            for gen, best, avg in picked
+        ]
 
     def _random_genome(self, candidates: list[str], max_load: int) -> tuple[tuple[str, ...], int]:
         order = list(candidates)

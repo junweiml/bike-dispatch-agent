@@ -53,3 +53,26 @@ def test_plan_totals():
     assert plan.stations_visited == 2
     plan.mark_done()
     assert plan.status is PlanStatus.DONE
+
+
+def test_station_threshold_boundaries():
+    station = Station("S01", "边界站", capacity=20, lat=0.0, lng=0.0)
+    # 容量 20：缺车阈值 floor(20*0.35)=7，满站阈值 floor(20*0.75)=15
+    assert station.deficit(7) == 0
+    assert station.deficit(6) == 1
+    assert station.surplus(15) == 0
+    assert station.surplus(16) == 1
+
+
+def test_plan_state_machine_and_failed_task():
+    plan = DispatchPlan(plan_date=date(2026, 12, 15), window_code="AM",
+                        vehicle_id="V01", depot_id="D01")
+    assert plan.status is PlanStatus.DRAFT
+    plan.mark_executing()
+    assert plan.status is PlanStatus.EXECUTING
+    plan.mark_aborted()
+    assert plan.status is PlanStatus.ABORTED
+
+    task = DispatchTask(1, "S01", Action.PICK, 2, 2)
+    task.mark_failed()
+    assert task.status.value == "FAILED"

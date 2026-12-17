@@ -133,6 +133,9 @@ def main() -> None:
 
     rows = []
     for grid, station_id in mapping.items():
+        index = int(station_id[1:]) - 1
+        row_letter = chr(65 + (4 - 1 - index // 5))  # 北到南 A-D
+        col_number = index % 5 + 1                    # 西到东 1-5
         count = int(activity.get(grid, 0))
         share = count / max(top_activity, 1)
         ratio = float(balance.get(station_id, 0.0))
@@ -145,7 +148,7 @@ def main() -> None:
         lon_g, lat_g = grid.split("_")
         rows.append({
             "station_id": station_id,
-            "station_name": f"网格{float(lon_g):.2f},{float(lat_g):.2f}",
+            "station_name": f"{row_letter}{col_number}",
             "grid_row": int(round((float(lat_g) - 30.90) / 0.01)),
             "grid_col": int(round((float(lon_g) - 121.00) / 0.01)),
             "lat": float(lat_g) + 0.005,

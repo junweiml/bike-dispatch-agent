@@ -21,6 +21,8 @@ class Station:
     lat: float
     lng: float
     station_type: StationType = StationType.MIX
+    grid_row: int = 0
+    grid_col: int = 0
 
     def is_full(self, inventory: int) -> bool:
         return inventory >= self.capacity

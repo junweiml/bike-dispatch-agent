@@ -47,8 +47,9 @@ class DispatchService:
         self.plan_repo = plan_repo
         self.run_repo = run_repo
 
-    def trigger_window(self, plan_date: date, window_code: str = "AM") -> dict:
-        plan = self.agent.run(plan_date, window_code)
+    def trigger_window(self, plan_date: date, window_code: str = "AM",
+                       simulate_failure: bool = False) -> dict:
+        plan = self.agent.run(plan_date, window_code, force_fallback=simulate_failure)
         self.plan_repo.save(plan)
         return plan_to_dict(plan)
 

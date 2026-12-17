@@ -34,12 +34,13 @@ class DispatchAgent:
         self.last_snapshot: PerceptionSnapshot | None = None
         self.last_gain: float = 0.0
 
-    def run(self, plan_date: date, window_code: str = "AM") -> DispatchPlan:
+    def run(self, plan_date: date, window_code: str = "AM",
+            force_fallback: bool = False) -> DispatchPlan:
         started = time.perf_counter()
         hour = datetime.combine(plan_date, dtime(hour=WINDOW_HOUR.get(window_code, 7)))
 
         snapshot = self._perceive(hour, started)
-        solution = self._decide(snapshot, started)
+        solution = self._decide(snapshot, started, force_fallback)
         plan = self._act(solution, plan_date, window_code, started)
         self._evaluate(plan, started)
         return plan
@@ -55,17 +56,25 @@ class DispatchAgent:
         ))
         return snapshot
 
-    def _decide(self, snapshot: PerceptionSnapshot, started: float) -> PathSolution:
+    def _decide(self, snapshot: PerceptionSnapshot, started: float,
+                force_fallback: bool = False) -> PathSolution:
         self.vehicle.current_load = 0
+        fallback_reason: str | None = None
         try:
+            if force_fallback:
+                raise NotImplementedError("演示：模拟求解器不可用")
             solution = self.planner.solve(snapshot, self.vehicle)
-        except NotImplementedError:
+        except NotImplementedError as exc:
+            fallback_reason = str(exc) or "求解器不可用"
             solution = self.fallback.solve(snapshot, self.vehicle)
             solution.algorithm = f"{solution.algorithm}-FALLBACK"
+        payload = solution.to_dict()
+        if fallback_reason:
+            payload["fallback_reason"] = fallback_reason
         self.run_log.append(AgentRun(
             phase=Phase.DECIDE,
             input_snapshot=f"库存 {len(snapshot.inventories)} 站",
-            decision=solution.to_json(),
+            decision=json.dumps(payload, ensure_ascii=False),
             score=solution.objective,
             duration_ms=self._elapsed(started),
         ))
@@ -112,7 +121,7 @@ class DispatchAgent:
         self.run_log.append(AgentRun(
             phase=Phase.EVALUATE,
             input_snapshot=f"基线 {base.to_dict()}",
-            decision=f"方案 {after.to_dict()}，改善 {gain:.1%}",
+            decision=f"方案失衡 {after.total:g}（缺车 {after.empty_count:g} · 满站 {after.full_count:g}），改善 {gain:.1%}",
             score=gain,
             duration_ms=self._elapsed(started),
         ))

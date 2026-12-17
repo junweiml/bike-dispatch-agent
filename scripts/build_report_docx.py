@@ -23,27 +23,33 @@ TABLE_CAPTIONS = [
     '面向对象概念的落地情况',
     '项目工具链',
     '工作分解与里程碑',
+    '成员分工与工作量占比',
     '主要风险与对策',
     '系统角色与职责',
     '功能需求清单',
+    '用户故事与验收条件',
     '智能体需求清单',
     '非功能需求清单',
     '需求变更记录',
     '需求—用例—类—数据表追溯矩阵',
     '核心概念中英命名对照',
     '数据库表清单',
+    '数据模型三层对照',
     '索引设计与用途',
     '数据表与对象模型映射',
     '四层架构职责划分',
     '领域层核心类职责',
     '设计模式落点',
     '界面与功能需求对应关系',
+    '核心接口设计',
     '功能实现状态清单',
-    '单元测试用例',
+    '单元测试与接口测试用例',
+    '白盒测试独立路径与用例',
+    '黑盒测试等价类与边界值',
     '性能测试结果',
     '交付物清单',
     '智能体组件接口',
-    '贪心与遗传算法规划器对比',
+    '多基线规划器对比',
     '不同调度窗口策略的效果对比',
 ]
 
@@ -52,7 +58,12 @@ FIGURE_CAPTIONS = {
     '类图-领域与业务': '领域与业务类图',
     '类图-智能体': '智能体类图',
     '顺序图-调度闭环': '调度闭环顺序图',
+    '数据模型关系图': '数据模型关系图（概念/逻辑/物理）',
     '界面-调度控制台': '调度控制台界面',
+    '界面-数据总览': '数据总览界面',
+    '流程图-决策解码': '决策解码程序流图',
+    'ga收敛曲线': '遗传算法收敛曲线',
+    '多种子稳定性': '10 个随机种子的目标值分布',
 }
 
 
@@ -177,13 +188,13 @@ def add_table(doc, rows, caption):
 def add_figure(doc, img_path, caption):
     with Image.open(img_path) as im:
         ratio = im.width / im.height
-    max_w, max_h = 15.0, 11.0
+    max_w, max_h = 14.5, 8.2
     w = min(max_w, max_h * ratio)
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.first_line_indent = Pt(0)
-    p.paragraph_format.space_before = Pt(6)
-    p.paragraph_format.space_after = Pt(3)
+    p.paragraph_format.space_before = Pt(3)
+    p.paragraph_format.space_after = Pt(1)
     p.paragraph_format.keep_with_next = True
     p.add_run().add_picture(str(img_path), width=Cm(w))
     cap = doc.add_paragraph(style='报告题注')
@@ -200,7 +211,7 @@ def build():
     config_style(body, '宋体', 'Times New Roman', 10.5)
     pf = body.paragraph_format
     pf.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    pf.line_spacing = 1.5
+    pf.line_spacing = 1.28
     pf.space_before = Pt(0)
     pf.space_after = Pt(0)
     pf.first_line_indent = Pt(21)
@@ -211,8 +222,8 @@ def build():
     config_style(table_style, '宋体', 'Times New Roman', 9)
     tpf = table_style.paragraph_format
     tpf.line_spacing = 1.0
-    tpf.space_before = Pt(2)
-    tpf.space_after = Pt(2)
+    tpf.space_before = Pt(1.2)
+    tpf.space_after = Pt(1.2)
     tpf.first_line_indent = Pt(0)
     tpf.left_indent = Pt(0)
 
@@ -222,8 +233,8 @@ def build():
     cpf = cap_style.paragraph_format
     cpf.alignment = WD_ALIGN_PARAGRAPH.CENTER
     cpf.line_spacing = 1.0
-    cpf.space_before = Pt(6)
-    cpf.space_after = Pt(3)
+    cpf.space_before = Pt(3)
+    cpf.space_after = Pt(2)
     cpf.first_line_indent = Pt(0)
 
     code_style = doc.styles.add_style('报告代码', WD_STYLE_TYPE.PARAGRAPH)
@@ -260,9 +271,9 @@ def build():
         toc_style.paragraph_format.left_indent = Pt(toc_indent)
 
     h1 = doc.styles['Heading 1']
-    config_style(h1, '黑体', 'Times New Roman', 16, bold=True)
-    h1.paragraph_format.space_before = Pt(12)
-    h1.paragraph_format.space_after = Pt(6)
+    config_style(h1, '黑体', 'Times New Roman', 15, bold=True)
+    h1.paragraph_format.space_before = Pt(6)
+    h1.paragraph_format.space_after = Pt(3)
     h1.paragraph_format.line_spacing = 1.2
     h1.paragraph_format.keep_with_next = True
     h1.paragraph_format.first_line_indent = Pt(0)
@@ -282,17 +293,17 @@ def build():
         return st
 
     h2 = ensure_heading('Heading 2', 2)
-    config_style(h2, '黑体', 'Times New Roman', 14, bold=True)
-    h2.paragraph_format.space_before = Pt(8)
-    h2.paragraph_format.space_after = Pt(4)
+    config_style(h2, '黑体', 'Times New Roman', 13, bold=True)
+    h2.paragraph_format.space_before = Pt(4)
+    h2.paragraph_format.space_after = Pt(2)
     h2.paragraph_format.line_spacing = 1.2
     h2.paragraph_format.keep_with_next = True
     h2.paragraph_format.first_line_indent = Pt(0)
 
     h3 = ensure_heading('Heading 3', 3)
-    config_style(h3, '黑体', 'Times New Roman', 12, bold=True)
-    h3.paragraph_format.space_before = Pt(9)
-    h3.paragraph_format.space_after = Pt(4)
+    config_style(h3, '黑体', 'Times New Roman', 11.5, bold=True)
+    h3.paragraph_format.space_before = Pt(4)
+    h3.paragraph_format.space_after = Pt(2)
     h3.paragraph_format.line_spacing = 1.2
     h3.paragraph_format.keep_with_next = True
     h3.paragraph_format.first_line_indent = Pt(0)
@@ -316,16 +327,17 @@ def build():
     reset_paragraph(t0.rows[0].cells[1].paragraphs[0], 'IB01018', size=12)
     reset_paragraph(t0.rows[0].cells[5].paragraphs[0], '软件工程')
     reset_paragraph(t0.rows[0].cells[9].paragraphs[0], '周小林')
-    reset_paragraph(t0.rows[1].cells[4].paragraphs[0], '黄俊伟')
-    reset_paragraph(t0.rows[1].cells[8].paragraphs[0], '数据科学与大数据技术2024级')
+    reset_paragraph(t0.rows[1].cells[1].paragraphs[0], '202400203131', size=7.5)
+    reset_paragraph(t0.rows[1].cells[4].paragraphs[0], '黄俊伟', size=12)
+    reset_paragraph(t0.rows[1].cells[8].paragraphs[0], '数据科学与大数据技术2024级', size=10)
     reset_paragraph(t0.rows[4].cells[2].paragraphs[0], '基于智能体闭环的共享单车智能调度系统设计与实现', size=12)
 
     # 封面二
     reset_paragraph(doc.paragraphs[15], '班    级：数据科学与大数据技术2024级')
-    reset_paragraph(doc.paragraphs[17], '报 告 人：黄俊伟              学号：                    ')
+    reset_paragraph(doc.paragraphs[17], '报 告 人：黄俊伟              学号：202400203131        ')
     reset_paragraph(doc.paragraphs[18], '实验地点：线上（本地开发环境 / Docker）')
-    reset_paragraph(doc.paragraphs[19], '实验时间：2026 年 12 月 15 日 星期二')
-    reset_paragraph(doc.paragraphs[20], '提交时间：2026 年 12 月 15 日')
+    reset_paragraph(doc.paragraphs[19], '实验时间：2026 年 12 月 17 日 星期四')
+    reset_paragraph(doc.paragraphs[20], '提交时间：2026 年 12 月 17 日')
 
     # 删除“参考提纲/成绩评定”页
     tpl_outline = doc.tables[2]

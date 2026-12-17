@@ -61,6 +61,7 @@ class PathSolution:
     objective: float = 0.0
     feasible: bool = True
     algorithm: str = "GREEDY"
+    convergence: list[dict] = field(default_factory=list)
 
     @property
     def total_moved(self) -> int:
@@ -73,6 +74,7 @@ class PathSolution:
             "objective": round(self.objective, 3),
             "feasible": self.feasible,
             "stops": [asdict(stop) for stop in self.stops],
+            "convergence": self.convergence,
         }
 
     def to_json(self) -> str:

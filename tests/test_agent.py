@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import date
 
 from app.agent.agent import DispatchAgent
@@ -54,12 +55,12 @@ class FakePlanRepository:
         return [plan for plan in self.plans.values() if plan.plan_date == plan_date]
 
 
-def build_agent():
+def build_agent(inventory=None):
     stations = [
         Station("S01", "缺车站", capacity=20, lat=0.0, lng=0.0, station_type=StationType.RES),
         Station("S02", "满车站", capacity=20, lat=0.1, lng=0.1, station_type=StationType.COM),
     ]
-    station_repo = FakeStationRepository(stations, {"S01": 0, "S02": 20})
+    station_repo = FakeStationRepository(stations, inventory or {"S01": 0, "S02": 20})
     plan_repo = FakePlanRepository()
     run_repo = InMemoryRunRepository()
     vehicle = Vehicle("V01", "粤B00001", capacity=20, depot_id="D01")
@@ -103,3 +104,76 @@ def test_agent_runs_genetic_planner():
     assert plan.algorithm == "GA"
     assert plan.tasks
     assert plan.total_moved <= 20
+
+
+def test_genetic_planner_records_convergence():
+    from app.agent.planner import GeneticPlanner
+
+    agent, _, _, run_repo = build_agent()
+    planner = GeneticPlanner(population_size=24, generations=30, random_seed=7)
+    agent.planner = planner
+    plan = agent.run(date(2026, 12, 15), "PM")
+    assert plan.algorithm == "GA"
+    assert len(planner.last_history) == 31
+    assert planner.last_history[0][0] == 0 and planner.last_history[-1][0] == 30
+    bests = [row[1] for row in planner.last_history]
+    assert all(bests[i] <= bests[i + 1] + 1e-9 for i in range(len(bests) - 1))
+
+    decide = next(run for run in run_repo.runs if run.phase == Phase.DECIDE)
+    payload = json.loads(decide.decision)
+    assert payload["convergence"]
+    assert payload["convergence"][0]["gen"] == 0
+    assert payload["convergence"][-1]["gen"] == 30
+
+
+def test_agent_falls_back_to_greedy_on_failure():
+    agent, _, _, run_repo = build_agent()
+    plan = agent.run(date(2026, 12, 15), "AM", force_fallback=True)
+    assert plan.algorithm == "GREEDY-FALLBACK"
+    assert plan.tasks and plan.total_moved > 0
+
+    decide = next(run for run in run_repo.runs if run.phase == Phase.DECIDE)
+    payload = json.loads(decide.decision)
+    assert payload["algorithm"] == "GREEDY-FALLBACK"
+    assert "fallback_reason" in payload
+
+
+def test_agent_balanced_network_has_no_tasks():
+    from app.agent.planner import GeneticPlanner
+
+    agent, _, _, _ = build_agent(inventory={"S01": 10, "S02": 10})
+    agent.planner = GeneticPlanner(population_size=12, generations=5, random_seed=1)
+    plan = agent.run(date(2026, 12, 15), "AM")
+    assert plan.algorithm == "GA"
+    assert plan.tasks == []
+    assert plan.total_moved == 0
+
+
+def test_decode_condition_combinations():
+    """白盒条件组合覆盖：surplus>0 与 free_space>0 的 4 种组合。"""
+    from datetime import datetime
+
+    from app.agent.context import PerceptionSnapshot
+    from app.agent.planner import GeneticPlanner
+    from app.domain.dispatch import Action
+
+    planner = GeneticPlanner(population_size=10, generations=2, random_seed=1)
+    cases = [
+        (18, 0, True),    # surplus>0, free_space>0  -> 取车
+        (18, 20, False),  # surplus>0, free_space=0  -> 不取
+        (10, 0, False),   # surplus=0, free_space>0  -> 不取
+        (10, 20, False),  # surplus=0, free_space=0  -> 不取
+    ]
+    for stock, load, expect_pick in cases:
+        snapshot = PerceptionSnapshot(
+            hour=datetime(2026, 12, 15, 7),
+            inventories={"S01": 10, "S02": stock},
+            capacities={"S01": 20, "S02": 20},
+            forecast={},
+            depot_stock=40,
+            positions={"S01": (0.0, 0.0), "S02": (0.1, 0.1)},
+        )
+        vehicle = Vehicle("V01", "粤B00001", capacity=20, depot_id="D01")
+        solution = planner._decode((("S01", "S02"), load), snapshot, vehicle)
+        picks = [stop for stop in solution.stops if stop.action is Action.PICK]
+        assert bool(picks) is expect_pick

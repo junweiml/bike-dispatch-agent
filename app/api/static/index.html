@@ -6,12 +6,14 @@
 <title>共享单车智能调度系统</title>
 <style>
   :root {
-    --bg: #f5f7fb;
+    --bg: #f3f6fb;
     --card: #ffffff;
-    --line: #e6e9f0;
-    --text: #1f2430;
-    --muted: #6b7280;
-    --accent: #2f6fed;
+    --line: #e3e8f0;
+    --text: #1b2430;
+    --muted: #667085;
+    --brand: #0f3e6e;
+    --brand-2: #2f6fed;
+    --accent: #990f3d;
     --danger: #d64545;
     --warn: #d98324;
     --ok: #2f9e62;
@@ -22,70 +24,120 @@
     font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
   }
   header {
-    padding: 22px 32px 16px; background: #101828; color: #fff;
+    padding: 18px 32px 16px; background: linear-gradient(100deg, #0b2b4d 0%, #0f3e6e 62%, #17558f 100%);
+    color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 16px;
   }
   header h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: .5px; }
-  header p { margin: 6px 0 0; font-size: 13px; color: #98a2b3; }
-  main { padding: 20px 32px 48px; max-width: 1280px; margin: 0 auto; }
-  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  header p { margin: 6px 0 0; font-size: 12px; color: #a9c0da; }
+  .tabs { display: flex; gap: 8px; }
+  .tab {
+    border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.06); color: #d7e5f6;
+    padding: 7px 14px; border-radius: 8px; font-size: 13px; cursor: pointer;
+  }
+  .tab.active { background: #fff; color: var(--brand); border-color: #fff; font-weight: 600; }
+  main { padding: 18px 32px 44px; max-width: 1360px; margin: 0 auto; }
+  .cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
   .card {
     background: var(--card); border: 1px solid var(--line); border-radius: 10px;
-    padding: 14px 16px;
+    padding: 12px 16px;
   }
   .card .label { font-size: 12px; color: var(--muted); }
-  .card .value { font-size: 26px; font-weight: 600; margin-top: 6px; }
-  .card .value span { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .card .value { font-size: 26px; font-weight: 700; margin-top: 4px; line-height: 1.15; }
+  .card .value span { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .card .value.low { color: var(--danger); }
+  .card .value.high { color: var(--warn); }
+  .card .value.ok { color: var(--ok); }
   .panel {
     background: var(--card); border: 1px solid var(--line); border-radius: 10px;
-    margin-top: 16px; padding: 16px;
+    margin-top: 14px; padding: 14px 16px;
   }
-  .panel h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+  .panel h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .panel h2 .sub { font-size: 12px; color: var(--muted); font-weight: 400; }
   .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   input, select, button {
     font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 7px;
     border: 1px solid var(--line); background: #fff; color: var(--text);
   }
   button { cursor: pointer; }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary { background: var(--brand-2); border-color: var(--brand-2); color: #fff; font-weight: 600; }
   button.primary:disabled { opacity: .6; cursor: wait; }
+  button.ghost { background: #f8fafd; }
+  .check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); }
-  th { color: var(--muted); font-weight: 500; background: #fafbfe; }
+  th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; background: #f8fafd; position: sticky; top: 0; }
   tr:last-child td { border-bottom: none; }
-  .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; white-space: nowrap; }
   .tag.low { background: #fdecec; color: var(--danger); }
   .tag.high { background: #fff3e0; color: var(--warn); }
   .tag.ok { background: #e8f6ee; color: var(--ok); }
-  .bar { height: 6px; border-radius: 4px; background: #eef1f6; overflow: hidden; width: 120px; }
-  .bar i { display: block; height: 100%; background: var(--accent); }
-  .grid2 { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; }
+  .tag.brand { background: #e7f1fd; color: var(--brand); }
+  .tag.accent { background: #fbe8ef; color: var(--accent); }
+  .bar { height: 6px; border-radius: 4px; background: #eef1f6; overflow: hidden; width: 96px; }
+  .bar i { display: block; height: 100%; background: var(--brand-2); }
+  .grid2 { display: grid; grid-template-columns: 1.08fr 1fr; gap: 14px; }
+  .grid2 > .panel { margin-top: 14px; }
   .muted { color: var(--muted); font-size: 12px; }
-  .metrics { display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 10px; }
-  .metrics div b { display: block; font-size: 18px; }
-  .metrics div span { font-size: 12px; color: var(--muted); }
-  @media (max-width: 900px) {
+  .metrics { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 8px; }
+  .metrics div b { display: block; font-size: 17px; }
+  .metrics div span { font-size: 11px; color: var(--muted); }
+  .scroll { max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; font-size: 11px; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+  .map-wrap { width: 100%; overflow: hidden; }
+  .map-wrap svg { width: 100%; height: auto; display: block; }
+  .history { display: flex; flex-direction: column; gap: 6px; max-height: 250px; overflow: auto; }
+  .history-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; cursor: pointer; font-size: 12px;
+    background: #fff;
+  }
+  .history-item:hover { border-color: #b9cdf0; }
+  .history-item.active { border-color: var(--brand-2); background: #f4f8ff; }
+  .phases { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .phase {
+    border-radius: 8px; padding: 5px 10px; font-size: 12px; background: #eef4ff; color: var(--brand);
+    border: 1px solid #d6e4fb;
+  }
+  .phase b { font-weight: 700; }
+  .phase.fallback { background: #fbe8ef; color: var(--accent); border-color: #f3c6d6; }
+  .arrow { color: #98a7bd; font-size: 12px; }
+  .conv { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 8px; }
+  .conv svg { width: 100%; height: auto; display: block; }
+  .hidden { display: none; }
+  .data-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .kv { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; }
+  .kv b { font-weight: 600; }
+  @media (max-width: 1080px) {
     .cards { grid-template-columns: repeat(2, 1fr); }
-    .grid2 { grid-template-columns: 1fr; }
+    .grid2, .data-grid { grid-template-columns: 1fr; }
   }
 </style>
 </head>
 <body>
 <header>
-  <h1>共享单车智能调度系统</h1>
-  <p>上海内环 4×5 网格片区 · 20 个虚拟站点 · 1 仓库 1 车 · 感知-决策-执行-评估闭环</p>
+  <div>
+    <h1>共享单车智能调度系统</h1>
+    <p>上海内环 4×5 网格片区 · 20 个虚拟站点（A1–D5）· 1 仓库 1 车 · 感知—决策—执行—评估闭环</p>
+  </div>
+  <div class="tabs">
+    <button class="tab active" id="tabConsole">调度控制台</button>
+    <button class="tab" id="tabData">数据总览</button>
+  </div>
 </header>
-<main>
+
+<main id="view-console">
   <section class="cards">
     <div class="card"><div class="label">虚拟站点</div><div class="value" id="cTotal">-</div></div>
-    <div class="card"><div class="label">缺车站点</div><div class="value" id="cEmpty">-</div></div>
-    <div class="card"><div class="label">满站站点</div><div class="value" id="cFull">-</div></div>
-    <div class="card"><div class="label">在库车辆</div><div class="value" id="cBikes">-</div></div>
+    <div class="card"><div class="label">缺车站点（&lt;35%）</div><div class="value" id="cEmpty">-</div></div>
+    <div class="card"><div class="label">满站站点（&gt;75%）</div><div class="value" id="cFull">-</div></div>
+    <div class="card"><div class="label">在库车辆 / 总桩位</div><div class="value" id="cBikes">-</div></div>
+    <div class="card"><div class="label">当日方案数</div><div class="value" id="cPlans">0</div></div>
   </section>
 
   <section class="panel">
-    <h2>调度控制台</h2>
     <div class="toolbar">
-      <label>调度日期 <input type="date" id="planDate" min="2016-08-01" max="2016-08-31" /></label>
+      <label>调度日期 <input type="date" id="planDate" /></label>
       <label>调度窗口
         <select id="windowCode">
           <option value="AM">早高峰 07:00</option>
@@ -94,112 +146,311 @@
         </select>
       </label>
       <button class="primary" id="btnRun">触发智能体调度</button>
-      <button id="btnSnapshot">重载所选时段</button>
-      <button id="btnRefresh">刷新站点状态</button>
+      <button class="ghost" id="btnSnapshot">重载所选时段</button>
+      <button class="ghost" id="btnReset">重置演示数据</button>
+      <label class="check"><input type="checkbox" id="chkFail" /> 模拟求解异常（演示降级）</label>
       <span class="muted" id="hint"></span>
     </div>
-    <p class="muted" style="margin:10px 0 0">
-      数据范围 2016-08-01 ~ 2016-08-31。切换日期或窗口会自动载入该时刻的真实库存；判定口径为库存低于容量 35% 记缺车、高于 75% 记满站。
+    <p class="muted" style="margin:8px 0 0">
+      数据范围 2016-08-01 ~ 2016-08-31。切换日期或窗口会载入该时刻的真实库存快照；库存低于容量 35% 记缺车、高于 75% 记满站；点击“触发智能体调度”完成一次四段闭环。
     </p>
   </section>
 
   <div class="grid2">
     <section class="panel">
-      <h2>站点状态</h2>
-      <table>
-        <thead><tr><th>编号</th><th>名称</th><th>类型</th><th>库存 / 容量</th><th>占比</th><th>状态</th></tr></thead>
-        <tbody id="stationBody"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
-      </table>
+      <h2>站点态势 <span class="sub" id="mapSub">4×5 网格 · 北在上 · 点击调度后显示路线</span></h2>
+      <div class="map-wrap" id="mapBox"></div>
+      <div class="legend">
+        <span><i style="background:#fdecec;border:1px solid #d64545"></i>缺车</span>
+        <span><i style="background:#fff3e0;border:1px solid #d98324"></i>满站</span>
+        <span><i style="background:#eef4ff;border:1px solid #c9d8f2"></i>正常</span>
+        <span><i style="background:#2f6fed"></i>取车 P</span>
+        <span><i style="background:#990f3d"></i>放车 D</span>
+        <span>连线为车辆停靠顺序</span>
+      </div>
     </section>
 
     <section class="panel">
-      <h2>最新调度方案</h2>
-      <div class="metrics" id="planMetrics"><span class="muted">尚未执行调度</span></div>
-      <table>
-        <thead><tr><th>序</th><th>站点</th><th>动作</th><th>数量</th><th>余载</th></tr></thead>
-        <tbody id="taskBody"><tr><td colspan="5" class="muted">暂无任务</td></tr></tbody>
-      </table>
+      <h2>最新调度方案 <span class="sub" id="planSub">尚未执行调度</span></h2>
+      <div class="metrics" id="planMetrics"><span class="muted">点击“触发智能体调度”，智能体将依次执行感知、决策、执行、评估。</span></div>
+      <div class="scroll" style="max-height:238px">
+        <table>
+          <thead><tr><th>序</th><th>站点</th><th>动作</th><th>数量</th><th>余载</th></tr></thead>
+          <tbody id="taskBody"><tr><td colspan="5" class="muted">暂无任务</td></tr></tbody>
+        </table>
+      </div>
+      <div class="conv" id="convBox"><span class="muted">决策收敛曲线将在遗传算法运行后显示（每 10 代采样）。</span></div>
     </section>
   </div>
 
-  <section class="panel">
-    <h2>智能体运行记录</h2>
-    <table>
-      <thead><tr><th>阶段</th><th>决策摘要</th><th>评分</th><th>耗时</th></tr></thead>
-      <tbody id="runBody"><tr><td colspan="4" class="muted">尚无记录</td></tr></tbody>
-    </table>
+  <div class="grid2">
+    <section class="panel">
+      <h2>站点状态 <span class="sub">20 站 · 库存 / 容量</span></h2>
+      <div class="scroll" style="max-height:300px">
+        <table>
+          <thead><tr><th>编号</th><th>站点</th><th>类型</th><th>库存 / 容量</th><th>占比</th><th>状态</th></tr></thead>
+          <tbody id="stationBody"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>调度前后库存对比 <span class="sub">浅色=调度前 · 深色=调度后</span></h2>
+      <div id="barBox" class="map-wrap"><span class="muted">执行一次调度后显示逐站对比。</span></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="panel">
+      <h2>智能体运行记录 <span class="sub" id="runSub">最近 4 条</span></h2>
+      <div class="phases" id="phaseChips"></div>
+      <div class="scroll" style="max-height:220px">
+        <table>
+          <thead><tr><th>阶段</th><th>决策摘要</th><th>评分</th><th>耗时</th></tr></thead>
+          <tbody id="runBody"><tr><td colspan="4" class="muted">尚无记录</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>方案历史 <span class="sub" id="historySub">当日</span></h2>
+      <div class="history" id="historyBox"><span class="muted">当日尚无方案。</span></div>
+    </section>
+  </div>
+</main>
+
+<main id="view-data" class="hidden">
+  <section class="cards" style="grid-template-columns:repeat(4,1fr)">
+    <div class="card"><div class="label">骑行订单 ride_order</div><div class="value" id="dOrders">-</div></div>
+    <div class="card"><div class="label">虚拟站点 station</div><div class="value" id="dStations">-</div></div>
+    <div class="card"><div class="label">系统用户 app_user</div><div class="value" id="dUsers">-</div></div>
+    <div class="card"><div class="label">故障报修 fault_report</div><div class="value" id="dFaults">-</div></div>
   </section>
+
+  <div class="data-grid">
+    <section class="panel">
+      <h2>车辆与仓库 <span class="sub">调度资源</span></h2>
+      <div class="kv" id="resourceBox"><span class="muted">加载中…</span></div>
+      <h2 style="margin-top:14px">最近骑行订单 <span class="sub">按开始时间倒序 · 前 10 条</span></h2>
+      <div class="scroll" style="max-height:260px">
+        <table>
+          <thead><tr><th>订单</th><th>开始时间</th><th>起点 → 终点</th><th>时长</th><th>距离</th></tr></thead>
+          <tbody id="orderBody"><tr><td colspan="5" class="muted">加载中…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>故障报修 <span class="sub">fault_report</span></h2>
+      <div class="scroll" style="max-height:150px">
+        <table>
+          <thead><tr><th>编号</th><th>车辆</th><th>站点</th><th>类型</th><th>状态</th></tr></thead>
+          <tbody id="faultBody"><tr><td colspan="5" class="muted">加载中…</td></tr></tbody>
+        </table>
+      </div>
+      <h2 style="margin-top:14px">系统用户 <span class="sub">app_user · 只读</span></h2>
+      <div class="scroll" style="max-height:150px">
+        <table>
+          <thead><tr><th>ID</th><th>账号</th><th>姓名</th><th>角色</th></tr></thead>
+          <tbody id="userBody"><tr><td colspan="4" class="muted">加载中…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
 </main>
 
 <script>
 const typeName = { RES: "居住", COM: "商业", MIX: "混合" };
-const actionName = { P: "取车", D: "放车" };
 const windowName = { AM: "早高峰 07:00", MID: "午间 12:00", PM: "晚高峰 17:00" };
+const phaseName = { PERCEIVE: "感知", DECIDE: "决策", ACT: "执行", EVALUATE: "评估" };
+const roleName = { ADMIN: "管理员", ANALYST: "数据分析师", DISPATCHER: "调度员" };
 
+const state = { stations: [], summary: null, plan: null, plans: [], runs: [], planDate: "2016-08-17", window: "PM" };
+
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
 function fmt(n, digits = 0) {
   return Number(n).toLocaleString("zh-CN", { maximumFractionDigits: digits });
+}
+function pct(v) {
+  return v === null || v === undefined ? "-" : `${(v * 100).toFixed(1)}%`;
+}
+function statusOf(item) {
+  if (item.is_empty) return "low";
+  if (item.is_full) return "high";
+  return "ok";
 }
 
 async function loadStations() {
   const res = await fetch("/api/stations");
   const data = await res.json();
+  state.stations = data.items;
+  state.summary = data.summary;
   const s = data.summary;
   document.getElementById("cTotal").textContent = s.total;
-  document.getElementById("cEmpty").textContent = s.empty;
-  document.getElementById("cFull").textContent = s.full;
+  const emptyEl = document.getElementById("cEmpty");
+  const fullEl = document.getElementById("cFull");
+  emptyEl.textContent = s.empty;
+  emptyEl.className = "value" + (s.empty > 0 ? " low" : " ok");
+  fullEl.textContent = s.full;
+  fullEl.className = "value" + (s.full > 0 ? " high" : " ok");
   document.getElementById("cBikes").innerHTML = `${fmt(s.bikes)}<span> / ${fmt(s.capacity)} 桩位</span>`;
 
-  const body = document.getElementById("stationBody");
-  body.innerHTML = data.items.map(item => {
+  document.getElementById("stationBody").innerHTML = data.items.map(item => {
     const ratio = Math.max(0, Math.min(1, item.ratio));
-    let tag = '<span class="tag ok">正常</span>';
-    if (item.is_empty) tag = '<span class="tag low">缺车</span>';
-    else if (item.is_full) tag = '<span class="tag high">满站</span>';
+    const st = statusOf(item);
+    const tag = st === "low" ? '<span class="tag low">缺车</span>'
+      : st === "high" ? '<span class="tag high">满站</span>' : '<span class="tag ok">正常</span>';
     return `<tr>
-      <td>${item.station_id}</td>
-      <td>${item.station_name}</td>
-      <td>${typeName[item.station_type] || item.station_type}</td>
+      <td>${esc(item.station_id)}</td>
+      <td>${esc(item.station_name)}</td>
+      <td>${esc(typeName[item.station_type] || item.station_type)}</td>
       <td>${item.inventory} / ${item.capacity}</td>
       <td><div class="bar"><i style="width:${ratio * 100}%"></i></div></td>
       <td>${tag}</td>
     </tr>`;
   }).join("");
+  renderMap();
 }
 
-function runSummary(run) {
-  const raw = run.decision || "";
-  if (run.phase === "DECIDE") {
-    try {
-      const data = JSON.parse(raw);
-      const stops = Array.isArray(data.stops) ? data.stops.length : 0;
-      return `${data.algorithm}：停靠 ${stops} 站，目标值 ${Number(data.objective).toFixed(2)}`;
-    } catch (err) {
-      return raw.slice(0, 40);
-    }
+function renderMap() {
+  const items = state.stations;
+  if (!items.length) return;
+  const cellW = 96, cellH = 72, gapX = 10, gapY = 12, ox = 68, oy = 14;
+  const cols = 5, rows = 4;
+  const width = ox + cols * cellW + (cols - 1) * gapX + 10;
+  const height = oy + rows * cellH + (rows - 1) * gapY + 14;
+  const pos = {};
+  let cells = "";
+  for (const item of items) {
+    const idx = Number(String(item.station_id).slice(1)) - 1;
+    const rawRow = Math.max(0, Math.min(rows - 1, item.row ?? Math.floor(idx / 5)));
+    const r = rows - 1 - rawRow;  // 数据库 row 0 为南，地图上北下南
+    const c = Math.max(0, Math.min(cols - 1, item.col ?? (idx % 5)));
+    const x = ox + c * (cellW + gapX), y = oy + r * (cellH + gapY);
+    pos[item.station_id] = { x: x + cellW / 2, y: y + cellH / 2, x0: x, y0: y };
+    const st = statusOf(item);
+    const fill = st === "low" ? "#fdecec" : st === "high" ? "#fff3e0" : "#eef4ff";
+    const stroke = st === "low" ? "#d64545" : st === "high" ? "#d98324" : "#c9d8f2";
+    const ratio = Math.max(0, Math.min(1, item.ratio));
+    const barColor = st === "low" ? "#d64545" : st === "high" ? "#d98324" : "#2f6fed";
+    cells += `<g>
+      <title>${esc(item.station_id)} ${esc(item.station_name)} ${esc(typeName[item.station_type] || "")} 库存 ${item.inventory}/${item.capacity}</title>
+      <rect x="${x}" y="${y}" width="${cellW}" height="${cellH}" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <text x="${x + 10}" y="${y + 22}" font-size="15" font-weight="700" fill="#1b2430">${esc(item.station_name)}</text>
+      <text x="${x + 10}" y="${y + 42}" font-size="10.5" fill="#667085">${esc(item.station_id)} · ${esc(typeName[item.station_type] || "")}</text>
+      <text x="${x + cellW - 9}" y="${y + 42}" font-size="12" font-weight="700" text-anchor="end" fill="#1b2430">${item.inventory}/${item.capacity}</text>
+      <rect x="${x + 10}" y="${y + 55}" width="${cellW - 20}" height="6" rx="3" fill="#e6ecf6"/>
+      <rect x="${x + 10}" y="${y + 55}" width="${(cellW - 20) * ratio}" height="6" rx="3" fill="${barColor}"/>
+    </g>`;
   }
-  return raw.length > 46 ? `${raw.slice(0, 46)}…` : raw;
+
+  const depotX = 16, depotY = oy + 2 * (cellH + gapY) + cellH / 2 - 18;
+  const depotCx = depotX + 18, depotCy = depotY + 18;
+  let route = "";
+  const plan = state.plan;
+  if (plan && plan.tasks && plan.tasks.length) {
+    const points = [[depotCx, depotCy]];
+    const badges = [];
+    for (const task of plan.tasks) {
+      const p = pos[task.station];
+      if (!p) continue;
+      points.push([p.x, p.y]);
+      const color = task.action === "P" ? "#2f6fed" : "#990f3d";
+      badges.push(`<g>
+        <circle cx="${p.x0 + cellW - 14}" cy="${p.y0 + 14}" r="10" fill="${color}"/>
+        <text x="${p.x0 + cellW - 14}" y="${p.y0 + 17.5}" font-size="10.5" font-weight="700" fill="#fff" text-anchor="middle">${task.seq}</text>
+      </g>`);
+    }
+    let segs = "";
+    for (let i = 0; i < points.length - 1; i++) {
+      const [x1, y1] = points[i], [x2, y2] = points[i + 1];
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+      const padStart = i === 0 ? 24 : 30, padEnd = 32;
+      const sx = x1 + dx / len * padStart, sy = y1 + dy / len * padStart;
+      const ex = x2 - dx / len * padEnd, ey = y2 - dy / len * padEnd;
+      if ((ex - sx) * dx + (ey - sy) * dy <= 0) continue;
+      segs += `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}"
+        stroke="#0f3e6e" stroke-width="2.2" stroke-opacity="0.6" marker-end="url(#arrow)"/>`;
+    }
+    route = segs + badges.join("");
+  }
+
+  document.getElementById("mapBox").innerHTML = `
+  <svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="站点态势图">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#0f3e6e" fill-opacity="0.7"/>
+      </marker>
+    </defs>
+    <g>
+      <rect x="${depotX}" y="${depotY}" width="36" height="36" rx="8" fill="#0f3e6e"/>
+      <text x="${depotCx}" y="${depotCy + 5}" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">仓</text>
+      <text x="${depotCx}" y="${depotY + 50}" font-size="10" fill="#667085" text-anchor="middle">D01</text>
+    </g>
+    ${cells}
+    ${route}
+  </svg>`;
+  const sub = plan && plan.tasks && plan.tasks.length
+    ? `路线：${plan.algorithm} · 停靠 ${plan.tasks.length} 站 · 搬运 ${plan.total_moved} 台`
+    : "4×5 网格 · 北在上 · 点击调度后显示路线";
+  document.getElementById("mapSub").textContent = sub;
 }
 
-async function loadRuns() {
-  const res = await fetch("/api/runs");
-  const data = await res.json();
-  const body = document.getElementById("runBody");
-  if (!data.count) { body.innerHTML = '<tr><td colspan="4" class="muted">尚无记录</td></tr>'; return; }
-  const phaseName = { PERCEIVE: "感知", DECIDE: "决策", ACT: "执行", EVALUATE: "评估" };
-  body.innerHTML = data.items.slice(-8).reverse().map(run => `<tr>
-    <td>${phaseName[run.phase] || run.phase}</td>
-    <td>${runSummary(run)}</td>
-    <td>${run.score ? Number(run.score).toFixed(3) : "-"}</td>
-    <td>${run.duration_ms} ms</td>
-  </tr>`).join("");
+function renderBars(plan, isLatest) {
+  const box = document.getElementById("barBox");
+  if (!plan || !plan.tasks || !plan.tasks.length) {
+    box.innerHTML = '<span class="muted">执行一次调度后显示逐站对比。</span>';
+    return;
+  }
+  if (!isLatest) {
+    box.innerHTML = '<span class="muted">历史方案：前后对比以最新一次调度为准。</span>';
+    return;
+  }
+  const items = state.stations;
+  const before = Object.fromEntries(items.map(i => [i.station_id, i.inventory]));
+  for (const task of plan.tasks) {
+    const delta = task.action === "D" ? task.quantity : -task.quantity;
+    before[task.station] = (before[task.station] ?? 0) - delta;
+  }
+  const maxCap = Math.max(...items.map(i => i.capacity), 1) + 2;
+  const slot = 28, bw = 10, left = 30, bottom = 34, top = 10, plotH = 128;
+  const width = left + items.length * slot + 12;
+  const height = top + plotH + bottom;
+  let bars = "";
+  items.forEach((item, idx) => {
+    const x = left + idx * slot;
+    const b = Math.max(0, before[item.station_id] ?? 0);
+    const a = item.inventory;
+    const hb = (b / maxCap) * plotH, ha = (a / maxCap) * plotH;
+    const y0 = top + plotH;
+    bars += `<g>
+      <title>${esc(item.station_name)} 调度前 ${b} → 调度后 ${a}（容量 ${item.capacity}）</title>
+      <rect x="${x}" y="${y0 - hb}" width="${bw}" height="${hb}" rx="2" fill="#c9d8f2"/>
+      <rect x="${x + bw + 1}" y="${y0 - ha}" width="${bw}" height="${ha}" rx="2" fill="#0f3e6e"/>
+      <line x1="${x - 2}" y1="${y0 - (item.capacity / maxCap) * plotH}" x2="${x + 2 * bw + 3}" y2="${y0 - (item.capacity / maxCap) * plotH}" stroke="#d98324" stroke-width="1.2" stroke-dasharray="2 2"/>
+      <text x="${x + bw}" y="${y0 + 12}" font-size="9.5" fill="#667085" text-anchor="end" transform="rotate(-40 ${x + bw} ${y0 + 12})">${esc(item.station_name)}</text>
+    </g>`;
+  });
+  const ticks = [0, Math.round(maxCap / 2), maxCap].map(v => {
+    const y = top + plotH - (v / maxCap) * plotH;
+    return `<line x1="${left - 4}" y1="${y}" x2="${width - 6}" y2="${y}" stroke="#eef1f6" stroke-width="1"/>
+      <text x="${left - 7}" y="${y + 3}" font-size="9" fill="#98a2b3" text-anchor="end">${v}</text>`;
+  }).join("");
+  box.innerHTML = `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="调度前后库存对比">
+    ${ticks}${bars}
+    <text x="${left}" y="${height - 3}" font-size="9.5" fill="#98a2b3">浅色 = 调度前 · 深色 = 调度后 · 橙色虚线 = 站点容量</text>
+  </svg>`;
 }
 
-function renderPlan(plan) {
-  const metrics = document.getElementById("planMetrics");
-  const gain = plan.gain === null ? "-" : `${(plan.gain * 100).toFixed(1)}%`;
-  metrics.innerHTML = `
-    <div><b>${windowName[plan.window] || plan.window}</b><span>调度窗口</span></div>
-    <div><b>${plan.algorithm}</b><span>算法</span></div>
+function renderPlan(plan, isLatest) {
+  state.plan = plan;
+  document.getElementById("planSub").textContent =
+    `方案 #${plan.plan_id} · ${windowName[plan.window] || plan.window} · ${plan.plan_date}`;
+  const gain = plan.gain === null ? "-" : pct(plan.gain);
+  const algoClass = String(plan.algorithm).includes("FALLBACK") ? "tag accent" : "tag brand";
+  document.getElementById("planMetrics").innerHTML = `
+    <div><b><span class="${algoClass}" style="font-size:13px">${esc(plan.algorithm)}</span></b><span>算法</span></div>
     <div><b>${plan.stations_visited}</b><span>停靠站点</span></div>
     <div><b>${plan.total_moved}</b><span>搬运台数</span></div>
     <div><b>${plan.initial_load}</b><span>出库装载</span></div>
@@ -209,40 +460,279 @@ function renderPlan(plan) {
   const body = document.getElementById("taskBody");
   if (!plan.tasks.length) {
     body.innerHTML = '<tr><td colspan="5" class="muted">本次无需搬运，片区已平衡</td></tr>';
+  } else {
+    body.innerHTML = plan.tasks.map(task => {
+      const st = state.stations.find(s => s.station_id === task.station) || {};
+      return `<tr>
+      <td>${task.seq}</td>
+      <td>${esc(task.station)}${st.station_name ? " · " + esc(st.station_name) : ""}</td>
+      <td>${task.action === "P" ? '<span class="tag brand">取车</span>' : '<span class="tag accent">放车</span>'}</td>
+      <td>${task.quantity}</td>
+      <td>${task.load_after}</td>
+    </tr>`;
+    }).join("");
+  }
+  renderMap();
+  renderBars(plan, isLatest);
+  renderHistory();
+}
+
+function summarizeRun(run) {
+  const raw = run.decision || "";
+  if (run.phase === "DECIDE") {
+    try {
+      const data = JSON.parse(raw);
+      const stops = Array.isArray(data.stops) ? data.stops.length : 0;
+      return `${data.algorithm}：停靠 ${stops} 站，目标值 ${Number(data.objective).toFixed(2)}` +
+        (data.fallback_reason ? `（降级原因：${data.fallback_reason}）` : "");
+    } catch (err) { return raw.slice(0, 46); }
+  }
+  return raw.length > 46 ? `${raw.slice(0, 46)}…` : raw;
+}
+
+function renderConvergence() {
+  const box = document.getElementById("convBox");
+  const decide = [...state.runs].reverse().find(r => r.phase === "DECIDE");
+  if (!decide) {
+    box.innerHTML = '<span class="muted">决策收敛曲线将在遗传算法运行后显示（每 10 代采样）。</span>';
     return;
   }
-  body.innerHTML = plan.tasks.map(task => `<tr>
-    <td>${task.seq}</td>
-    <td>${task.station}</td>
-    <td>${actionName[task.action] || task.action}</td>
-    <td>${task.quantity}</td>
-    <td>${task.load_after}</td>
+  let data = null;
+  try { data = JSON.parse(decide.decision || ""); } catch (err) { data = null; }
+  const conv = data && Array.isArray(data.convergence) ? data.convergence : [];
+  if (conv.length < 2) {
+    box.innerHTML = `<span class="muted">本次决策为 ${esc(data ? data.algorithm : "贪心")}，无进化曲线（降级演示）。</span>`;
+    return;
+  }
+  const W = 420, H = 108, L = 34, R = 12, T = 10, B = 20;
+  const gens = conv.map(d => d.gen);
+  const vals = conv.flatMap(d => [d.best, d.avg]);
+  const gMin = Math.min(...gens), gMax = Math.max(...gens);
+  const vMin = Math.min(...vals), vMax = Math.max(...vals);
+  const span = Math.max(vMax - vMin, 1e-6);
+  const x = g => L + ((g - gMin) / Math.max(gMax - gMin, 1)) * (W - L - R);
+  const y = v => T + (1 - (v - vMin) / span) * (H - T - B);
+  const line = key => conv.map((d, i) => `${i ? "L" : "M"}${x(d.gen).toFixed(1)},${y(d[key]).toFixed(1)}`).join(" ");
+  const last = conv[conv.length - 1];
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:#667085;margin-bottom:2px">
+      <span>收敛曲线（每 10 代采样）<span style="color:#0f3e6e">━ 最优</span> <span style="color:#98a7bd">┅ 平均</span></span>
+      <span>最优 ${Number(last.best).toFixed(2)} · 平均 ${Number(last.avg).toFixed(2)}</span>
+    </div>
+    <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="收敛曲线">
+      <line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="#d9e1ec"/>
+      <line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="#d9e1ec"/>
+      <text x="${L - 5}" y="${T + 8}" font-size="9" fill="#98a2b3" text-anchor="end">${vMax.toFixed(1)}</text>
+      <text x="${L - 5}" y="${H - B}" font-size="9" fill="#98a2b3" text-anchor="end">${vMin.toFixed(1)}</text>
+      <text x="${L}" y="${H - 5}" font-size="9" fill="#98a2b3">第 0 代</text>
+      <text x="${W - R}" y="${H - 5}" font-size="9" fill="#98a2b3" text-anchor="end">第 ${gMax} 代</text>
+      <path d="${line("avg")}" fill="none" stroke="#98a7bd" stroke-width="1.4" stroke-dasharray="4 3"/>
+      <path d="${line("best")}" fill="none" stroke="#0f3e6e" stroke-width="2"/>
+      <circle cx="${x(last.gen)}" cy="${y(last.best)}" r="3" fill="#0f3e6e"/>
+    </svg>`;
+}
+
+function renderRuns() {
+  const runs = state.runs;
+  const body = document.getElementById("runBody");
+  const chips = document.getElementById("phaseChips");
+  if (!runs.length) {
+    body.innerHTML = '<tr><td colspan="4" class="muted">尚无记录</td></tr>';
+    chips.innerHTML = "";
+    renderConvergence();
+    return;
+  }
+  const recent = runs.slice(-4);
+  const isFallback = recent.some(r => r.phase === "DECIDE" && (r.decision || "").includes("FALLBACK"));
+  chips.innerHTML = recent.map((r, i) => {
+    const cls = "phase" + (r.phase === "DECIDE" && isFallback ? " fallback" : "");
+    return `<span class="${cls}"><b>${phaseName[r.phase] || r.phase}</b> ${r.duration_ms} ms</span>` +
+      (i < recent.length - 1 ? '<span class="arrow">→</span>' : "");
+  }).join("") + (isFallback ? ' <span class="tag accent">已触发降级 -FALLBACK</span>' : "");
+  body.innerHTML = [...runs].reverse().slice(0, 12).map(run => `<tr>
+    <td>${phaseName[run.phase] || run.phase}</td>
+    <td>${esc(summarizeRun(run))}</td>
+    <td>${run.score ? Number(run.score).toFixed(3) : "-"}</td>
+    <td>${run.duration_ms} ms</td>
   </tr>`).join("");
+  renderConvergence();
+}
+
+function renderHistory() {
+  const box = document.getElementById("historyBox");
+  document.getElementById("cPlans").textContent = state.plans.length;
+  document.getElementById("historySub").textContent = `${state.planDate} · 共 ${state.plans.length} 条`;
+  if (!state.plans.length) {
+    box.innerHTML = '<span class="muted">当日尚无方案。触发一次调度后会出现在这里。</span>';
+    return;
+  }
+  const latestId = state.plans[state.plans.length - 1].plan_id;
+  box.innerHTML = [...state.plans].reverse().map(p => {
+    const active = state.plan && state.plan.plan_id === p.plan_id ? " active" : "";
+    const algo = String(p.algorithm).includes("FALLBACK") ? "tag accent" : "tag brand";
+    return `<div class="history-item${active}" data-plan="${p.plan_id}">
+      <span><b>#${p.plan_id}</b> · ${windowName[p.window] || p.window} · <span class="${algo}">${esc(p.algorithm)}</span></span>
+      <span class="muted">${p.stations_visited} 站 · ${p.total_moved} 台 · 改善 ${pct(p.gain)}${p.plan_id === latestId ? " · 最新" : ""}</span>
+    </div>`;
+  }).join("");
+  box.querySelectorAll(".history-item").forEach(el => {
+    el.addEventListener("click", async () => {
+      const id = el.getAttribute("data-plan");
+      const res = await fetch(`/api/plans/${id}`);
+      if (!res.ok) return;
+      const plan = await res.json();
+      renderPlan(plan, id === String(latestId));
+      document.getElementById("hint").textContent = `正在查看历史方案 #${id}`;
+    });
+  });
+}
+
+async function loadPlans(showLatest) {
+  const res = await fetch(`/api/plans?plan_date=${state.planDate}`);
+  if (!res.ok) { state.plans = []; renderHistory(); return; }
+  const data = await res.json();
+  state.plans = data.items || [];
+  renderHistory();
+  if (showLatest && state.plans.length) {
+    const latest = state.plans[state.plans.length - 1];
+    const detailRes = await fetch(`/api/plans/${latest.plan_id}`);
+    if (detailRes.ok) renderPlan(await detailRes.json(), true);
+  }
+}
+
+async function loadRuns() {
+  const res = await fetch("/api/runs");
+  const data = await res.json();
+  state.runs = data.items || [];
+  renderRuns();
+}
+
+async function loadDataSummary() {
+  const res = await fetch("/api/data/summary");
+  if (!res.ok) return;
+  const d = await res.json();
+  document.getElementById("dOrders").textContent = fmt(d.counts.ride_order);
+  document.getElementById("dStations").textContent = fmt(d.counts.station);
+  document.getElementById("dUsers").textContent = fmt(d.counts.app_user);
+  document.getElementById("dFaults").textContent = fmt(d.counts.fault_report);
+  const v = d.vehicles[0] || {};
+  const dep = d.depots[0] || {};
+  document.getElementById("resourceBox").innerHTML = `
+    <span>调度车 <b>${esc(v.vehicle_id || "-")}</b>（${esc(v.plate_no || "-")}）</span>
+    <span>载重 <b>${v.capacity ?? "-"}</b> 台 · 当前载量 <b>${v.current_load ?? 0}</b></span>
+    <span>状态 <b>${esc(v.status || "-")}</b></span>
+    <span>仓库 <b>${esc(dep.depot_name || "-")}</b> · 库存 <b>${dep.stock ?? "-"}</b> 台</span>
+    <span>运行记录 <b>${fmt(d.counts.agent_run)}</b> 条 · 方案 <b>${fmt(d.counts.dispatch_plan)}</b> 个</span>`;
+  document.getElementById("orderBody").innerHTML = (d.orders || []).map(o => `<tr>
+    <td>${esc(o.order_id)}</td>
+    <td>${esc(o.start_time)}</td>
+    <td>${esc(o.start_station_id || "区外")} → ${esc(o.end_station_id || "区外")}</td>
+    <td>${o.duration_min} 分钟</td>
+    <td>${Number(o.distance_km).toFixed(2)} km</td>
+  </tr>`).join("") || '<tr><td colspan="5" class="muted">暂无订单</td></tr>';
+  document.getElementById("faultBody").innerHTML = (d.faults || []).map(f => `<tr>
+    <td>${f.report_id}</td>
+    <td>${esc(f.bike_id || "-")}</td>
+    <td>${esc(f.station_id || "-")}</td>
+    <td>${esc(f.fault_type)}</td>
+    <td>${f.status === "OPEN" ? '<span class="tag low">待处理</span>' : '<span class="tag ok">已处理</span>'}</td>
+  </tr>`).join("") || '<tr><td colspan="5" class="muted">暂无报修</td></tr>';
+  document.getElementById("userBody").innerHTML = (d.users || []).map(u => `<tr>
+    <td>${u.user_id}</td><td>${esc(u.username)}</td><td>${esc(u.display_name || "-")}</td><td>${esc(roleName[u.role] || u.role)}</td>
+  </tr>`).join("") || '<tr><td colspan="4" class="muted">暂无用户</td></tr>';
+}
+
+function clearPlanView() {
+  state.plan = null;
+  document.getElementById("planSub").textContent = "尚未执行调度";
+  document.getElementById("planMetrics").innerHTML = '<span class="muted">点击“触发智能体调度”，智能体将依次执行感知、决策、执行、评估。</span>';
+  document.getElementById("taskBody").innerHTML = '<tr><td colspan="5" class="muted">暂无任务</td></tr>';
+  renderMap();
+  renderBars(null, false);
+  renderHistory();
+}
+
+async function refreshAll(showLatest) {
+  await loadStations();
+  await loadRuns();
+  await loadPlans(showLatest);
+  if (!showLatest) clearPlanView();
+}
+
+async function loadSnapshot() {
+  const button = document.getElementById("btnSnapshot");
+  const hint = document.getElementById("hint");
+  button.disabled = true;
+  hint.textContent = "正在载入真实库存快照…";
+  try {
+    const res = await fetch("/api/snapshot", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ plan_date: state.planDate, window: state.window }),
+    });
+    if (!res.ok) throw new Error(`接口返回 ${res.status}`);
+    const data = await res.json();
+    state.plan = null;
+    await loadStations();
+    await loadRuns();
+    await loadPlans(false);
+    clearPlanView();
+    const s = data.summary;
+    hint.textContent = `已载入 ${data.plan_date} ${windowName[data.window] || data.window} 真实快照：缺车 ${s.empty} · 满站 ${s.full} · 在库 ${s.bikes}`;
+  } catch (err) {
+    hint.textContent = `载入失败：${err.message}（可选 2016-08-01 至 2016-08-31）`;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function resetDemo() {
+  const button = document.getElementById("btnReset");
+  const hint = document.getElementById("hint");
+  button.disabled = true;
+  try {
+    const res = await fetch("/api/reset", { method: "POST" });
+    if (!res.ok) throw new Error(`接口返回 ${res.status}`);
+    const data = await res.json();
+    state.plan = null;
+    state.planDate = "2016-08-17";
+    state.window = "PM";
+    document.getElementById("planDate").value = state.planDate;
+    document.getElementById("windowCode").value = state.window;
+    await loadStations();
+    await loadRuns();
+    await loadPlans(false);
+    clearPlanView();
+    hint.textContent = `已重置为 2016-08-17 晚高峰初始快照：缺车 ${data.summary.empty} · 满站 ${data.summary.full}`;
+  } catch (err) {
+    hint.textContent = `重置失败：${err.message}`;
+  } finally {
+    button.disabled = false;
+  }
 }
 
 async function runAgent() {
   const button = document.getElementById("btnRun");
   const hint = document.getElementById("hint");
-  const payload = {
-    plan_date: document.getElementById("planDate").value || null,
-    window: document.getElementById("windowCode").value,
-  };
+  const failBox = document.getElementById("chkFail");
+  const simulateFailure = failBox.checked;
   button.disabled = true;
-  hint.textContent = "智能体运行中…";
+  hint.textContent = simulateFailure ? "智能体运行中（模拟求解异常，将触发降级）…" : "智能体运行中…";
   try {
     const res = await fetch("/api/agent/run", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ plan_date: state.planDate, window: state.window, simulate_failure: simulateFailure }),
     });
     if (!res.ok) throw new Error(`接口返回 ${res.status}`);
     const plan = await res.json();
-    renderPlan(plan);
     await loadStations();
     await loadRuns();
+    await loadPlans(false);
+    renderPlan(plan, true);
+    failBox.checked = false;
     if (plan.tasks.length) {
-      const gain = plan.gain === null ? "-" : `${(plan.gain * 100).toFixed(1)}%`;
-      hint.textContent = `方案 #${plan.plan_id} 已下达并执行：搬运 ${plan.total_moved} 台，改善率 ${gain}`;
+      hint.textContent = `方案 #${plan.plan_id} 已下达并执行：${plan.algorithm} 停靠 ${plan.stations_visited} 站、搬运 ${plan.total_moved} 台，改善率 ${pct(plan.gain)}`;
     } else {
       hint.textContent = `方案 #${plan.plan_id}：片区当前已平衡，无需搬运；点“重载所选时段”可重新演示`;
     }
@@ -253,61 +743,43 @@ async function runAgent() {
   }
 }
 
-function clearPlan() {
-  document.getElementById("planMetrics").innerHTML = '<span class="muted">尚未执行调度</span>';
-  document.getElementById("taskBody").innerHTML = '<tr><td colspan="5" class="muted">暂无任务</td></tr>';
+function switchTab(name) {
+  const consoleView = document.getElementById("view-console");
+  const dataView = document.getElementById("view-data");
+  const isConsole = name === "console";
+  consoleView.classList.toggle("hidden", !isConsole);
+  dataView.classList.toggle("hidden", isConsole);
+  document.getElementById("tabConsole").classList.toggle("active", isConsole);
+  document.getElementById("tabData").classList.toggle("active", !isConsole);
+  if (!isConsole) loadDataSummary();
 }
 
-async function loadSnapshot() {
-  const button = document.getElementById("btnSnapshot");
-  const hint = document.getElementById("hint");
-  const planDate = document.getElementById("planDate").value;
-  const windowCode = document.getElementById("windowCode").value;
-  button.disabled = true;
-  hint.textContent = "正在载入真实库存快照…";
+async function init() {
   try {
-    const res = await fetch("/api/snapshot", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ plan_date: planDate, window: windowCode }),
-    });
-    if (!res.ok) throw new Error(`接口返回 ${res.status}`);
-    const data = await res.json();
-    await loadStations();
-    await loadRuns();
-    clearPlan();
-    const s = data.summary;
-    hint.textContent = `已载入 ${data.plan_date} ${windowName[data.window] || data.window} 真实快照：缺车 ${s.empty} · 满站 ${s.full}`;
-  } catch (err) {
-    hint.textContent = `载入失败：${err.message}（可选 2016-08-01 至 2016-08-31）`;
-  } finally {
-    button.disabled = false;
-  }
+    const rangeRes = await fetch("/api/snapshot/range");
+    if (rangeRes.ok) {
+      const range = await rangeRes.json();
+      const input = document.getElementById("planDate");
+      if (range.min) input.min = range.min;
+      if (range.max) input.max = range.max;
+    }
+  } catch (err) { /* 忽略范围接口失败 */ }
+  const input = document.getElementById("planDate");
+  input.value = state.planDate;
+  document.getElementById("windowCode").value = state.window;
+
+  document.getElementById("btnRun").addEventListener("click", runAgent);
+  document.getElementById("btnSnapshot").addEventListener("click", loadSnapshot);
+  document.getElementById("btnReset").addEventListener("click", resetDemo);
+  document.getElementById("tabConsole").addEventListener("click", () => switchTab("console"));
+  document.getElementById("tabData").addEventListener("click", () => switchTab("data"));
+  input.addEventListener("change", () => { state.planDate = input.value; loadSnapshot(); });
+  document.getElementById("windowCode").addEventListener("change", (e) => { state.window = e.target.value; loadSnapshot(); });
+
+  await refreshAll(true);
 }
 
-async function loadLatestPlan() {
-  const planDate = document.getElementById("planDate").value;
-  const res = await fetch(`/api/plans?plan_date=${planDate}`);
-  if (!res.ok) return;
-  const data = await res.json();
-  if (data.items && data.items.length) {
-    renderPlan(data.items[data.items.length - 1]);
-  }
-}
-
-document.getElementById("planDate").value = "2016-08-17";
-document.getElementById("btnRun").addEventListener("click", runAgent);
-document.getElementById("btnRefresh").addEventListener("click", loadStations);
-document.getElementById("btnSnapshot").addEventListener("click", loadSnapshot);
-document.getElementById("planDate").addEventListener("change", loadSnapshot);
-document.getElementById("windowCode").addEventListener("change", loadSnapshot);
-if (new URLSearchParams(location.search).get("static") === "1") {
-  loadStations();
-  loadRuns();
-  loadLatestPlan();
-} else {
-  loadSnapshot();
-}
+init();
 </script>
 </body>
 </html>

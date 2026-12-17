@@ -1,0 +1,82 @@
+@startuml 数据模型关系图
+!pragma layout smetana
+left to right direction
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #F7FAFF
+  BorderColor #4C7AA6
+  ArrowColor #4A4A4A
+  FontSize 13
+}
+entity "station 站点" as station {
+  * station_id <<PK>>
+  station_name, capacity
+  grid_row, grid_col, station_type
+}
+entity "station_status_hourly 小时状态" as status {
+  * status_id <<PK>>
+  station_id <<FK>>
+  stat_hour, inventory_est, net_flow
+}
+entity "ride_order 骑行订单" as orders {
+  * order_id <<PK>>
+  start/end_station_id <<FK>>
+  start_time, duration_min, distance_km
+}
+entity "fault_report 故障报修" as fault {
+  * report_id <<PK>>
+  station_id <<FK>>
+  bike_id, fault_type, status
+}
+entity "demand_forecast 需求预测" as forecast {
+  * forecast_id <<PK>>
+  station_id <<FK>>
+  forecast_hour, predicted_net, mae
+}
+entity "depot 仓库" as depot {
+  * depot_id <<PK>>
+  depot_name, stock
+}
+entity "vehicle 调度车" as vehicle {
+  * vehicle_id <<PK>>
+  depot_id <<FK>>
+  capacity, current_load, status
+}
+entity "dispatch_plan 调度方案" as plan {
+  * plan_id <<PK>>
+  vehicle_id, depot_id <<FK>>
+  plan_date, window_code, algorithm
+}
+entity "dispatch_task 调度任务" as task {
+  * task_id <<PK>>
+  plan_id, station_id <<FK>>
+  seq_no, action, quantity, load_after
+}
+entity "agent_run 运行记录" as run {
+  * run_id <<PK>>
+  plan_id <<FK>>
+  phase, decision, score, duration_ms
+}
+entity "simulation_result 仿真结果" as sim {
+  * sim_id <<PK>>
+  plan_id <<FK>>
+  scenario, metric_name, metric_value
+}
+entity "app_user 用户" as appuser {
+  * user_id <<PK>>
+  username, role
+}
+station ||--o{ status
+station ||--o{ orders
+station ||--o{ fault
+station ||--o{ forecast
+station ||--o{ task
+depot ||--o{ vehicle
+vehicle ||--o{ plan
+plan ||--o{ task
+plan ||--o{ run
+plan ||--o{ sim
+@enduml
