@@ -150,7 +150,7 @@ def test_agent_balanced_network_has_no_tasks():
 
 
 def test_decode_condition_combinations():
-    """白盒条件组合覆盖：surplus>0 与 free_space>0 的 4 种组合。"""
+    """白盒覆盖：独立路径 Path1–Path5 与复合条件 4 种组合。"""
     from datetime import datetime
 
     from app.agent.context import PerceptionSnapshot
@@ -158,22 +158,33 @@ def test_decode_condition_combinations():
     from app.domain.dispatch import Action
 
     planner = GeneticPlanner(population_size=10, generations=2, random_seed=1)
-    cases = [
-        (18, 0, True),    # surplus>0, free_space>0  -> 取车
-        (18, 20, False),  # surplus>0, free_space=0  -> 不取
-        (10, 0, False),   # surplus=0, free_space>0  -> 不取
-        (10, 20, False),  # surplus=0, free_space=0  -> 不取
-    ]
-    for stock, load, expect_pick in cases:
+
+    def run_decode(stock1, stock2, load):
         snapshot = PerceptionSnapshot(
             hour=datetime(2026, 12, 15, 7),
-            inventories={"S01": 10, "S02": stock},
+            inventories={"S01": stock1, "S02": stock2},
             capacities={"S01": 20, "S02": 20},
             forecast={},
             depot_stock=40,
             positions={"S01": (0.0, 0.0), "S02": (0.1, 0.1)},
         )
         vehicle = Vehicle("V01", "粤B00001", capacity=20, depot_id="D01")
-        solution = planner._decode((("S01", "S02"), load), snapshot, vehicle)
+        return planner._decode((("S01", "S02"), load), snapshot, vehicle)
+
+    # Path1 / Path2：两站都正常（无候选），装载量为 0 与 20 均无任务
+    assert run_decode(10, 10, 0).stops == []
+    assert run_decode(10, 10, 20).stops == []
+    # Path5：S01 缺车但车上为空，give=0，跳过
+    assert run_decode(0, 10, 0).stops == []
+
+    # 条件组合覆盖：surplus>0 与 free_space>0 的 4 种组合
+    cases = [
+        (18, 0, True),    # T/T -> 节点 9 取车
+        (18, 20, False),  # T/F -> 不取
+        (10, 0, False),   # F/T -> 不取
+        (10, 20, False),  # F/F -> 不取
+    ]
+    for stock, load, expect_pick in cases:
+        solution = run_decode(10, stock, load)
         picks = [stop for stop in solution.stops if stop.action is Action.PICK]
         assert bool(picks) is expect_pick
