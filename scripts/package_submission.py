@@ -39,7 +39,7 @@ def main() -> None:
     # 干净的源码副本（保留 .git 提交历史）
     SOURCE.mkdir(parents=True)
     for name in (".git", ".gitignore", ".dockerignore", "README.md", "requirements.txt",
-                 "Dockerfile", "docker-compose.yml", "app", "sql", "scripts", "tests",
+                 "pytest.ini", "Dockerfile", "docker-compose.yml", "app", "sql", "scripts", "tests",
                  "docs", "data", "tools"):
         src = ROOT / name
         dst = SOURCE / name
