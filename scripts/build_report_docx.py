@@ -20,25 +20,15 @@ MD = ROOT / 'docs' / '报告' / '正文.md'
 OUT = ROOT / 'output' / '报告' / '软件工程大作业报告-共享单车智能调度.docx'
 
 TABLE_CAPTIONS = [
-    '面向对象概念的落地情况',
     '项目工具链',
-    '工作分解与里程碑',
     '成员分工与工作量占比',
-    '主要风险与对策',
-    '系统角色与职责',
     '功能需求清单',
     '用户故事与验收条件',
-    '智能体需求清单',
     '非功能需求清单',
-    '需求变更记录',
     '需求—用例—类—数据表追溯矩阵',
-    '核心概念中英命名对照',
     '数据库表清单',
     '数据模型三层对照',
-    '索引设计与用途',
-    '数据表与对象模型映射',
     '四层架构职责划分',
-    '领域层核心类职责',
     '设计模式落点',
     '界面与功能需求对应关系',
     '核心接口设计',
@@ -46,7 +36,6 @@ TABLE_CAPTIONS = [
     '单元测试与接口测试用例',
     '白盒测试独立路径与用例',
     '黑盒测试等价类与边界值',
-    '性能测试结果',
     '交付物清单',
     '智能体组件接口',
     '多基线规划器对比',
@@ -188,7 +177,7 @@ def add_table(doc, rows, caption):
 def add_figure(doc, img_path, caption):
     with Image.open(img_path) as im:
         ratio = im.width / im.height
-    max_w, max_h = 14.5, 8.2
+    max_w, max_h = 15.0, 7.0
     w = min(max_w, max_h * ratio)
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -211,7 +200,7 @@ def build():
     config_style(body, '宋体', 'Times New Roman', 10.5)
     pf = body.paragraph_format
     pf.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    pf.line_spacing = 1.28
+    pf.line_spacing = 1.2
     pf.space_before = Pt(0)
     pf.space_after = Pt(0)
     pf.first_line_indent = Pt(21)
@@ -222,8 +211,8 @@ def build():
     config_style(table_style, '宋体', 'Times New Roman', 9)
     tpf = table_style.paragraph_format
     tpf.line_spacing = 1.0
-    tpf.space_before = Pt(1.2)
-    tpf.space_after = Pt(1.2)
+    tpf.space_before = Pt(0.8)
+    tpf.space_after = Pt(0.8)
     tpf.first_line_indent = Pt(0)
     tpf.left_indent = Pt(0)
 
@@ -349,10 +338,10 @@ def build():
     sec = doc.add_section(WD_SECTION.NEW_PAGE)
     sec.page_width = Cm(21.0)
     sec.page_height = Cm(29.7)
-    sec.top_margin = Cm(2.2)
-    sec.bottom_margin = Cm(2.2)
-    sec.left_margin = Cm(2.5)
-    sec.right_margin = Cm(2.5)
+    sec.top_margin = Cm(2.0)
+    sec.bottom_margin = Cm(2.0)
+    sec.left_margin = Cm(2.2)
+    sec.right_margin = Cm(2.2)
     sec.header_distance = Cm(1.5)
     sec.footer_distance = Cm(1.5)
 
