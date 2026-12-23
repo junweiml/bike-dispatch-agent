@@ -54,29 +54,31 @@ def build_runnable() -> None:
         shutil.copy2(ROOT / name, runnable / name)
 
     (runnable / "一键启动.bat").write_text(
-        "@echo off\r\n"
-        "chcp 65001 >nul\r\n"
-        "cd /d \"%~dp0..\"\r\n"
-        "for /d %%d in (a_*) do cd /d \"%%d\"\r\n"
-        "docker compose up --build -d\r\n"
-        "if errorlevel 1 (\r\n"
-        "  echo 启动失败：请确认已安装并启动 Docker Desktop。\r\n"
-        "  pause\r\n"
-        "  exit /b 1\r\n"
-        ")\r\n"
-        "start \"\" http://127.0.0.1:8000/\r\n"
-        "echo 已启动，控制台 http://127.0.0.1:8000/ ，接口文档 http://127.0.0.1:8000/docs\r\n"
-        "pause\r\n",
+        "@echo off\n"
+        "chcp 65001 >nul\n"
+        "cd /d \"%~dp0..\"\n"
+        "for /d %%d in (a_*) do cd /d \"%%d\"\n"
+        "docker compose up --build -d\n"
+        "if errorlevel 1 (\n"
+        "  echo 启动失败：请确认已安装并启动 Docker Desktop。\n"
+        "  pause\n"
+        "  exit /b 1\n"
+        ")\n"
+        "start \"\" http://127.0.0.1:8000/\n"
+        "echo 已启动，控制台 http://127.0.0.1:8000/ ，接口文档 http://127.0.0.1:8000/docs\n"
+        "pause\n",
         encoding="utf-8",
+        newline="\r\n",
     )
     (runnable / "停止.bat").write_text(
-        "@echo off\r\n"
-        "chcp 65001 >nul\r\n"
-        "cd /d \"%~dp0..\"\r\n"
-        "for /d %%d in (a_*) do cd /d \"%%d\"\r\n"
-        "docker compose down\r\n"
-        "pause\r\n",
+        "@echo off\n"
+        "chcp 65001 >nul\n"
+        "cd /d \"%~dp0..\"\n"
+        "for /d %%d in (a_*) do cd /d \"%%d\"\n"
+        "docker compose down\n"
+        "pause\n",
         encoding="utf-8",
+        newline="\r\n",
     )
     (runnable / "启动说明.md").write_text(
         "# 可执行文件（Docker Compose）\n\n"
