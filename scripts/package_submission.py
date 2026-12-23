@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import shutil
 import zipfile
 from pathlib import Path
@@ -98,16 +99,29 @@ def build_runnable() -> None:
     )
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(description="整理课程提交包")
+    ap.add_argument("--report", help="报告 PDF 路径（默认 output/报告 下成品）")
+    ap.add_argument("--ppt", help="汇报 PPT 路径（默认 output/报告 下成品）")
+    ap.add_argument("--video", help="演示视频路径（默认 output/答辩 下成品）")
+    ap.add_argument("--xlsx", help="团队贡献量 Excel 路径（默认仓库根目录）")
+    ap.add_argument("--copy-to", help="额外把 zip 复制到的目录，例如桌面")
+    args = ap.parse_args(argv)
+
     if TARGET.exists():
         shutil.rmtree(TARGET)
     TARGET.mkdir(parents=True)
 
     report = ROOT / "output" / "报告"
-    shutil.copy2(report / "软件工程大作业报告-共享单车智能调度.pdf", TARGET / "b_实验报告_共享单车智能调度.pdf")
-    shutil.copy2(report / "软件工程大作业-共享单车智能调度.pptx", TARGET / "c_团队汇报PPT_共享单车智能调度.pptx")
-    shutil.copy2(ROOT / "output" / "答辩" / "演示视频-共享单车智能调度（27秒）.mp4", TARGET / "d_演示视频_共享单车智能调度（27秒）.mp4")
-    shutil.copy2(ROOT / "团队贡献量百分比表.xlsx", TARGET / "f_团队贡献量百分比表.xlsx")
+    report_pdf = Path(args.report) if args.report else report / "软件工程大作业报告-共享单车智能调度.pdf"
+    ppt = Path(args.ppt) if args.ppt else report / "软件工程大作业-共享单车智能调度.pptx"
+    video = Path(args.video) if args.video else ROOT / "output" / "答辩" / "演示视频-共享单车智能调度（27秒）.mp4"
+    xlsx = Path(args.xlsx) if args.xlsx else ROOT / "团队贡献量百分比表.xlsx"
+
+    shutil.copy2(report_pdf, TARGET / "b_实验报告_共享单车智能调度.pdf")
+    shutil.copy2(ppt, TARGET / "c_团队汇报PPT_共享单车智能调度.pptx")
+    shutil.copy2(video, TARGET / "d_演示视频_共享单车智能调度.mp4")
+    shutil.copy2(xlsx, TARGET / "f_团队贡献量百分比表.xlsx")
 
     build_repo_note()
     build_runnable()
@@ -126,6 +140,10 @@ def main() -> None:
     print(f"zip: {zip_path} ({size_mb:.1f} MB)")
     total = sum(p.stat().st_size for p in TARGET.rglob("*") if p.is_file()) / 1024 / 1024
     print(f"folder size: {total:.1f} MB")
+    if args.copy_to:
+        dest = Path(args.copy_to) / zip_path.name
+        shutil.copy2(zip_path, dest)
+        print(f"copied to: {dest}")
 
 
 if __name__ == "__main__":
