@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "提交"
-TARGET = DIST / "黄俊伟（单人组）"
+TARGET = DIST / "20"
 REPO_URL = "https://github.com/junweiml/bike-dispatch-agent"
 
 
@@ -126,7 +126,7 @@ def main(argv: list[str] | None = None) -> None:
     build_repo_note()
     build_runnable()
 
-    zip_path = DIST / "黄俊伟（单人组）.zip"
+    zip_path = DIST / "20.zip"
     if zip_path.exists():
         zip_path.unlink()
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
