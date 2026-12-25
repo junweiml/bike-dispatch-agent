@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import subprocess
 from pathlib import Path
 
@@ -9,7 +10,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import Circle, Ellipse
+from matplotlib.patches import Circle, Ellipse, FancyBboxPatch
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output" / "ppt"
@@ -18,15 +19,59 @@ OUT.mkdir(parents=True, exist_ok=True)
 plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei"]
 plt.rcParams["axes.unicode_minus"] = False
 
-USE_CASES = [
-    "查看站点态势",
-    "生成调度方案",
-    "下达调度单",
-    "查看方案对比",
-    "回放方案历史",
-    "切换降级策略",
-    "导入真实数据",
+USE_CASES = {
+    # 名称: (cx, cy, 半宽, 半高)
+    "查看站点状态": (32, 88, 15, 3.6),
+    "生成调度方案": (32, 74, 15, 3.6),
+    "下达调度单": (32, 60, 15, 3.6),
+    "仿真回算调度效果": (32, 46, 15, 3.6),
+    "预测时段净流入": (67, 92, 14, 3.6),
+    "求解车辆路径": (67, 80, 14, 3.6),
+    "导入骑行流水": (67, 67, 14, 3.6),
+    "构建虚拟站点": (67, 55, 14, 3.6),
+    "查看效果对比报表": (67, 43, 14, 3.6),
+    "维护车辆与仓库": (67, 27, 14, 3.6),
+    "管理用户与权限": (67, 15, 14, 3.6),
+}
+
+ACTORS = {
+    "调度员": (8, 66, "right"),
+    "调度智能体": (92, 86, "left"),
+    "数据分析师": (92, 55, "left"),
+    "系统管理员": (92, 21, "left"),
+}
+
+LINKS = [
+    ("调度员", "查看站点状态"), ("调度员", "生成调度方案"), ("调度员", "下达调度单"),
+    ("调度智能体", "预测时段净流入"), ("调度智能体", "求解车辆路径"),
+    ("数据分析师", "导入骑行流水"), ("数据分析师", "构建虚拟站点"), ("数据分析师", "查看效果对比报表"),
+    ("系统管理员", "维护车辆与仓库"), ("系统管理员", "管理用户与权限"),
 ]
+
+INCLUDES = [
+    ("生成调度方案", "预测时段净流入"),
+    ("生成调度方案", "求解车辆路径"),
+    ("下达调度单", "仿真回算调度效果"),
+]
+
+
+def ellipse_edge(name: str, px: float, py: float) -> tuple[float, float]:
+    cx, cy, a, b = USE_CASES[name]
+    dx, dy = (px - cx) / a, (py - cy) / b
+    t = 1.0 / math.hypot(dx, dy)
+    return cx + t * (px - cx), cy + t * (py - cy)
+
+
+def draw_actor(ax, x: float, y: float, label: str, s: float = 0.6) -> None:
+    ax.add_patch(Circle((x, y + 14 * s), 4.4 * s, fill=False, ec=INK, lw=1.2))
+    ax.plot([x, x], [y + 9.6 * s, y - 8 * s], color=INK, lw=1.2)
+    ax.plot([x - 8.5 * s, x + 9.5 * s], [y + 3.5 * s, y + 3.5 * s], color=INK, lw=1.2)
+    ax.plot([x, x - 7.5 * s], [y - 8 * s, y - 21 * s], color=INK, lw=1.2)
+    ax.plot([x, x + 7.5 * s], [y - 8 * s, y - 21 * s], color=INK, lw=1.2)
+    ax.text(x, y - 28 * s, label, ha="center", va="top", fontsize=10.5, color=INK)
+
+
+INK = "#1F2328"
 
 
 def render_usecase() -> Path:
@@ -36,26 +81,46 @@ def render_usecase() -> Path:
     ax.axis("off")
     fig.subplots_adjust(0, 0, 1, 1)
 
-    ink = "#1F2328"
-    # 角色：火柴人，右手侧为连线起点
-    cx, cy = 12.0, 52.0
-    ax.add_patch(Circle((cx, cy + 14), 4.4, fill=False, ec=ink, lw=1.3))
-    ax.plot([cx, cx], [cy + 9.6, cy - 8], color=ink, lw=1.3)
-    ax.plot([cx - 8.5, cx + 9.5], [cy + 3.5, cy + 3.5], color=ink, lw=1.3)
-    ax.plot([cx, cx - 7.5], [cy - 8, cy - 21], color=ink, lw=1.3)
-    ax.plot([cx, cx + 7.5], [cy - 8, cy - 21], color=ink, lw=1.3)
-    ax.text(cx, cy - 27.5, "调度员", ha="center", va="center", fontsize=11.5, color=ink)
+    # 系统边界
+    ax.add_patch(FancyBboxPatch((14, 7), 70, 89, boxstyle="round,pad=0,rounding_size=1.5",
+                                fill=False, ec="#8A94A6", lw=1.0, ls=(0, (4, 2))))
+    ax.text(16, 94.2, "共享单车智能调度系统", ha="left", va="top", fontsize=8.5, color="#667085")
 
-    hand = (cx + 9.5, cy + 3.5)
-    n = len(USE_CASES)
-    top, bottom = 91.0, 13.0
-    step = (top - bottom) / (n - 1)
-    ec_x, ec_w, ec_h = 62.0, 64.0, 10.6
-    for i, name in enumerate(USE_CASES):
-        ey = top - i * step
-        ax.add_patch(Ellipse((ec_x, ey), ec_w, ec_h, fill=False, ec=ink, lw=1.25))
-        ax.plot([hand[0], ec_x - ec_w / 2 + 0.6], [hand[1], ey], color=ink, lw=0.95, zorder=0)
-        ax.text(ec_x, ey, name, ha="center", va="center", fontsize=11.5, color=ink)
+    # 角色
+    for name, (x, y, side) in ACTORS.items():
+        draw_actor(ax, x, y, name)
+        hand = (x + 9.5 * 0.6, y + 3.5 * 0.6) if side == "right" else (x - 8.5 * 0.6, y + 3.5 * 0.6)
+        for uc, (cx, cy, a, b) in USE_CASES.items():
+            if (name, uc) in LINKS:
+                ex, ey = ellipse_edge(uc, *hand)
+                ax.plot([hand[0], ex], [hand[1], ey], color=INK, lw=0.8, zorder=0)
+
+    # 用例
+    for uc, (cx, cy, a, b) in USE_CASES.items():
+        ax.add_patch(Ellipse((cx, cy), 2 * a, 2 * b, fill=False, ec=INK, lw=1.15))
+        ax.text(cx, cy, uc, ha="center", va="center", fontsize=10.2, color=INK)
+
+    # «include» 虚线箭头
+    for src, dst in INCLUDES:
+        sx, sy, _, _ = USE_CASES[src]
+        dx, dy, _, _ = USE_CASES[dst]
+        if abs(sx - dx) < 1:  # 同列竖直
+            p1 = (sx, sy - USE_CASES[src][3] - 0.3)
+            p2 = (dx, dy + USE_CASES[dst][3] + 0.3)
+            lx, ly = sx + 1.5, (p1[1] + p2[1]) / 2
+            ha = "left"
+        else:
+            p1 = ellipse_edge(src, dx, dy)
+            p2 = ellipse_edge(dst, sx, sy)
+            # 两端各留一点空隙
+            p1 = (p1[0] + 0.4, p1[1] - 0.4)
+            p2 = (p2[0] - 0.6, p2[1] + 0.4)
+            lx, ly = (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2 + 1.0
+            ha = "center"
+        ax.annotate("", xy=p2, xytext=p1,
+                    arrowprops=dict(arrowstyle="-|>", color=INK, lw=0.9, ls=(0, (4, 2)), mutation_scale=9))
+        ax.text(lx, ly, "«include»", fontsize=6.6, color="#444444", ha=ha, va="center",
+                bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none"))
 
     out = OUT / "usecase_simple.png"
     fig.savefig(out, dpi=240, facecolor="white")
